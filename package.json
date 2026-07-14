@@ -1,5 +1,5 @@
 {
-  "name": "@wave/bus-rabbitmq",
+  "name": "@mojkit/bus-rabbitmq",
   "version": "0.0.1",
   "module": "src/index.ts",
   "exports": {

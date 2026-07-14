@@ -1,5 +1,5 @@
 /**
- * @file RabbitMQWaveTransport.test.ts - Unit tests for RabbitMQWaveTransport class.
+ * @file RabbitMQMojkitTransport.test.ts - Unit tests for RabbitMQMojkitTransport class.
  *
  * Tests message sending (events, commands, queries), listener registration,
  * tracing/propagation integration, and lifecycle management using mocked
@@ -10,12 +10,12 @@ import { test, expect, describe, beforeEach, spyOn, mock } from 'bun:test';
 import { randomUUID } from 'crypto';
 import { Connection } from 'rabbitmq-client';
 import type { Consumer, ConsumerHandler, Publisher, RPCClient } from 'rabbitmq-client';
-import { RabbitMQWaveTransport } from '../../src/RabbitMQWaveTransport';
+import { RabbitMQMojkitTransport } from '../../src/RabbitMQMojkitTransport';
 import type {
-  WaveEventMessage,
-  WaveCommandMessage,
-  WaveQueryMessage,
-} from '../../src/WaveTransport';
+  MojkitEventMessage,
+  MojkitCommandMessage,
+  MojkitQueryMessage,
+} from '../../src/MojkitTransport';
 import { createMockLogger, createMockTracer, createMockPropagator } from './mocks';
 
 // Helper to create a minimal mock connection
@@ -92,7 +92,7 @@ function createTransport(overrides?: {
   propagator?: any;
 }) {
   const mockConnection = createMockConnection();
-  const transport = new RabbitMQWaveTransport(
+  const transport = new RabbitMQMojkitTransport(
     { url: overrides?.url ?? 'amqp://localhost:5672' },
     overrides?.tracer ?? createMockTracer(),
     overrides?.logger ?? createMockLogger(),
@@ -105,12 +105,12 @@ function createTransport(overrides?: {
   return { transport, mockConnection };
 }
 
-describe('RabbitMQWaveTransport - Constructor', () => {
+describe('RabbitMQMojkitTransport - Constructor', () => {
   test('creates instance with default dependencies', () => {
     const { transport } = createTransport();
 
     expect(transport).toBeDefined();
-    expect(transport).toBeInstanceOf(RabbitMQWaveTransport);
+    expect(transport).toBeInstanceOf(RabbitMQMojkitTransport);
     expect(transport.isConnected()).toBe(false);
     expect(transport.getConnectionUrl()).toBe('amqp://localhost:5672');
   });
@@ -145,13 +145,13 @@ describe('RabbitMQWaveTransport - Constructor', () => {
   });
 
   test('creates instance without optional parameters', () => {
-    const transport = new RabbitMQWaveTransport({ url: 'amqp://localhost:5672' });
+    const transport = new RabbitMQMojkitTransport({ url: 'amqp://localhost:5672' });
 
     expect(transport).toBeDefined();
   });
 
   test('prefetchCount in config is accepted', () => {
-    const transport = new RabbitMQWaveTransport({
+    const transport = new RabbitMQMojkitTransport({
       url: 'amqp://localhost:5672',
       prefetchCount: 10,
     });
@@ -160,7 +160,7 @@ describe('RabbitMQWaveTransport - Constructor', () => {
   });
 });
 
-describe('RabbitMQWaveTransport - Lifecycle Hooks', () => {
+describe('RabbitMQMojkitTransport - Lifecycle Hooks', () => {
   test('onConnectionEstablished clears publisher/client maps', () => {
     const { transport, mockConnection } = createTransport();
 
@@ -235,11 +235,11 @@ describe('RabbitMQWaveTransport - Lifecycle Hooks', () => {
   });
 });
 
-describe('RabbitMQWaveTransport - sendEvent', () => {
+describe('RabbitMQMojkitTransport - sendEvent', () => {
   test('sendEvent ensures connection is established', async () => {
     const { transport, mockConnection } = createTransport();
 
-    const message: WaveEventMessage<{ test: string }> = {
+    const message: MojkitEventMessage<{ test: string }> = {
       kind: 'event',
       namespace: 'Billing',
       name: 'InvoiceCreated',
@@ -267,7 +267,7 @@ describe('RabbitMQWaveTransport - sendEvent', () => {
 
     const { transport } = createTransport({ propagator, tracer });
 
-    const message: WaveEventMessage = {
+    const message: MojkitEventMessage = {
       kind: 'event',
       namespace: 'Orders',
       name: 'OrderCreated',
@@ -286,7 +286,7 @@ describe('RabbitMQWaveTransport - sendEvent', () => {
   test('sendEvent with complex payload', async () => {
     const { transport } = createTransport();
 
-    const message: WaveEventMessage<{ items: string[]; total: number }> = {
+    const message: MojkitEventMessage<{ items: string[]; total: number }> = {
       kind: 'event',
       namespace: 'Inventory',
       name: 'StockUpdate',
@@ -303,7 +303,7 @@ describe('RabbitMQWaveTransport - sendEvent', () => {
   test('sendEvent with context', async () => {
     const { transport } = createTransport();
 
-    const message: WaveEventMessage<
+    const message: MojkitEventMessage<
       { orderId: string },
       { userId: string; tenantId: string }
     > = {
@@ -324,7 +324,7 @@ describe('RabbitMQWaveTransport - sendEvent', () => {
   test('sendEvent returns void', async () => {
     const { transport } = createTransport();
 
-    const message: WaveEventMessage = {
+    const message: MojkitEventMessage = {
       kind: 'event',
       namespace: 'Test',
       name: 'TestEvent',
@@ -341,7 +341,7 @@ describe('RabbitMQWaveTransport - sendEvent', () => {
 
     const { transport } = createTransport({ tracer });
 
-    const message: WaveEventMessage = {
+    const message: MojkitEventMessage = {
       kind: 'event',
       namespace: 'Test',
       name: 'TestEvent',
@@ -357,15 +357,15 @@ describe('RabbitMQWaveTransport - sendEvent', () => {
     }
 
     expect(tracer.calls.startActiveSpan).toBeGreaterThanOrEqual(1);
-    expect(tracer.calls.spanNames).toContain('wave.sendEvent');
+    expect(tracer.calls.spanNames).toContain('mojkit.sendEvent');
   });
 });
 
-describe('RabbitMQWaveTransport - sendCommand', () => {
+describe('RabbitMQMojkitTransport - sendCommand', () => {
   test('fire-and-forget command sends without awaiting response', async () => {
     const { transport } = createTransport();
 
-    const message: WaveCommandMessage<{ action: string }> = {
+    const message: MojkitCommandMessage<{ action: string }> = {
       kind: 'command',
       namespace: 'Billing',
       name: 'ProcessPayment',
@@ -380,7 +380,7 @@ describe('RabbitMQWaveTransport - sendCommand', () => {
   test('command without awaitResponse is fire-and-forget', async () => {
     const { transport } = createTransport();
 
-    const message: WaveCommandMessage = {
+    const message: MojkitCommandMessage = {
       kind: 'command',
       namespace: 'Notifications',
       name: 'SendEmail',
@@ -394,7 +394,7 @@ describe('RabbitMQWaveTransport - sendCommand', () => {
   test('command with awaitResponse uses RPC pattern', async () => {
     const { transport } = createTransport();
 
-    const message: WaveCommandMessage<
+    const message: MojkitCommandMessage<
       { invoiceId: string },
       { success: boolean }
     > = {
@@ -419,7 +419,7 @@ describe('RabbitMQWaveTransport - sendCommand', () => {
 
     const { transport } = createTransport({ tracer });
 
-    const message: WaveCommandMessage = {
+    const message: MojkitCommandMessage = {
       kind: 'command',
       namespace: 'Test',
       name: 'TestCommand',
@@ -432,13 +432,13 @@ describe('RabbitMQWaveTransport - sendCommand', () => {
       // Expected with mock
     }
 
-    expect(tracer.calls.spanNames).toContain('wave.sendCommand');
+    expect(tracer.calls.spanNames).toContain('mojkit.sendCommand');
   });
 
   test('sendCommand with complex payload', async () => {
     const { transport } = createTransport();
 
-    const message: WaveCommandMessage<{
+    const message: MojkitCommandMessage<{
       user: { id: string; name: string };
       action: string;
     }> = {
@@ -456,7 +456,7 @@ describe('RabbitMQWaveTransport - sendCommand', () => {
   test('sendCommand with correlationId in context', async () => {
     const { transport } = createTransport();
 
-    const message: WaveCommandMessage<{}, { result: string }> = {
+    const message: MojkitCommandMessage<{}, { result: string }> = {
       kind: 'command',
       namespace: 'Queries',
       name: 'GetUser',
@@ -473,11 +473,11 @@ describe('RabbitMQWaveTransport - sendCommand', () => {
   });
 });
 
-describe('RabbitMQWaveTransport - sendQuery', () => {
+describe('RabbitMQMojkitTransport - sendQuery', () => {
   test('sendQuery returns response', async () => {
     const { transport } = createTransport();
 
-    const message: WaveQueryMessage<{ id: string }, { name: string }> = {
+    const message: MojkitQueryMessage<{ id: string }, { name: string }> = {
       kind: 'query',
       namespace: 'Catalog',
       name: 'GetProduct',
@@ -494,7 +494,7 @@ describe('RabbitMQWaveTransport - sendQuery', () => {
 
     const { transport } = createTransport({ tracer });
 
-    const message: WaveQueryMessage = {
+    const message: MojkitQueryMessage = {
       kind: 'query',
       namespace: 'Test',
       name: 'TestQuery',
@@ -507,13 +507,13 @@ describe('RabbitMQWaveTransport - sendQuery', () => {
       // Expected with mock
     }
 
-    expect(tracer.calls.spanNames).toContain('wave.sendQuery');
+    expect(tracer.calls.spanNames).toContain('mojkit.sendQuery');
   });
 
   test('sendQuery with filter payload', async () => {
     const { transport } = createTransport();
 
-    const message: WaveQueryMessage<
+    const message: MojkitQueryMessage<
       { filter: string; limit: number },
       { items: string[] }
     > = {
@@ -530,7 +530,7 @@ describe('RabbitMQWaveTransport - sendQuery', () => {
   test('sendQuery with correlationId', async () => {
     const { transport } = createTransport();
 
-    const message: WaveQueryMessage<unknown, unknown> = {
+    const message: MojkitQueryMessage<unknown, unknown> = {
       kind: 'query',
       namespace: 'Users',
       name: 'GetProfile',
@@ -546,7 +546,7 @@ describe('RabbitMQWaveTransport - sendQuery', () => {
   });
 });
 
-describe('RabbitMQWaveTransport - addEventListener', () => {
+describe('RabbitMQMojkitTransport - addEventListener', () => {
   test('addEventListener returns unsubscribe function', async () => {
     const { transport } = createTransport();
 
@@ -658,7 +658,7 @@ describe('RabbitMQWaveTransport - addEventListener', () => {
   });
 });
 
-describe('RabbitMQWaveTransport - addCommandListener', () => {
+describe('RabbitMQMojkitTransport - addCommandListener', () => {
   test('addCommandListener returns unsubscribe function', async () => {
     const { transport } = createTransport();
 
@@ -725,7 +725,7 @@ describe('RabbitMQWaveTransport - addCommandListener', () => {
   });
 });
 
-describe('RabbitMQWaveTransport - addQueryListener', () => {
+describe('RabbitMQMojkitTransport - addQueryListener', () => {
   test('addQueryListener returns unsubscribe function', async () => {
     test('addQueryListener handler returns data', async () => {
       const { transport } = createTransport();
@@ -797,33 +797,33 @@ describe('RabbitMQWaveTransport - addQueryListener', () => {
   });
 });
 
-describe('RabbitMQWaveTransport - Helper Methods', () => {
+describe('RabbitMQMojkitTransport - Helper Methods', () => {
   test('getExchange returns correct format for simple namespace', () => {
     const { transport } = createTransport();
 
     const exchange = (transport as any).getExchange('Billing');
-    expect(exchange).toBe('wave.billing');
+    expect(exchange).toBe('mojkit.billing');
   });
 
   test('getExchange returns correct format for dotted namespace', () => {
     const { transport } = createTransport();
 
     const exchange = (transport as any).getExchange('Billing.Invoice');
-    expect(exchange).toBe('wave.billing');
+    expect(exchange).toBe('mojkit.billing');
   });
 
   test('getExchange with undefined namespace returns default', () => {
     const { transport } = createTransport();
 
     const exchange = (transport as any).getExchange(undefined);
-    expect(exchange).toBe('wave.default');
+    expect(exchange).toBe('mojkit.default');
   });
 
   test('getExchange with empty namespace returns default', () => {
     const { transport } = createTransport();
 
     const exchange = (transport as any).getExchange('');
-    expect(exchange).toBe('wave.default');
+    expect(exchange).toBe('mojkit.default');
   });
 
   test('getRoutingKey returns correct format', () => {
@@ -844,39 +844,39 @@ describe('RabbitMQWaveTransport - Helper Methods', () => {
     const { transport } = createTransport();
 
     const queueName = (transport as any).getQueueName('event', 'Billing', 'InvoiceCreated');
-    expect(queueName).toBe('wave.event.queue.Billing.InvoiceCreated');
+    expect(queueName).toBe('mojkit.event.queue.Billing.InvoiceCreated');
   });
 
   test('getQueueName for command', () => {
     const { transport } = createTransport();
 
     const queueName = (transport as any).getQueueName('command', 'Billing', 'ProcessPayment');
-    expect(queueName).toBe('wave.command.queue.Billing.ProcessPayment');
+    expect(queueName).toBe('mojkit.command.queue.Billing.ProcessPayment');
   });
 
   test('getQueueName for query', () => {
     const { transport } = createTransport();
 
     const queueName = (transport as any).getQueueName('query', 'Catalog', 'GetProduct');
-    expect(queueName).toBe('wave.query.queue.Catalog.GetProduct');
+    expect(queueName).toBe('mojkit.query.queue.Catalog.GetProduct');
   });
 
   test('getReplyQueueName returns correct format for command', () => {
     const { transport } = createTransport();
 
-    const queueName = (transport as any).getReplyQueueName('wave.billing', 'command');
-    expect(queueName).toBe('wave.billing.command-response');
+    const queueName = (transport as any).getReplyQueueName('mojkit.billing', 'command');
+    expect(queueName).toBe('mojkit.billing.command-response');
   });
 
   test('getReplyQueueName returns correct format for query', () => {
     const { transport } = createTransport();
 
-    const queueName = (transport as any).getReplyQueueName('wave.catalog', 'query');
-    expect(queueName).toBe('wave.catalog.query-response');
+    const queueName = (transport as any).getReplyQueueName('mojkit.catalog', 'query');
+    expect(queueName).toBe('mojkit.catalog.query-response');
   });
 });
 
-describe('RabbitMQWaveTransport - Shutdown', () => {
+describe('RabbitMQMojkitTransport - Shutdown', () => {
   test('shutdown closes all publishers and clients', async () => {
     const { transport, mockConnection } = createTransport();
 
@@ -921,13 +921,13 @@ describe('RabbitMQWaveTransport - Shutdown', () => {
   });
 });
 
-describe('RabbitMQWaveTransport - Tracing Integration', () => {
+describe('RabbitMQMojkitTransport - Tracing Integration', () => {
   test('sendEvent wraps in tracer span', async () => {
     const tracer = createMockTracer();
     tracer.calls.returnValue = Promise.resolve(undefined);
     const { transport } = createTransport({ tracer });
 
-    const message: WaveEventMessage = {
+    const message: MojkitEventMessage = {
       kind: 'event',
       namespace: 'Test',
       name: 'TestEvent',
@@ -935,7 +935,7 @@ describe('RabbitMQWaveTransport - Tracing Integration', () => {
     };
 
     await transport.sendEvent(message);
-    expect(tracer.calls.spanNames).toContain('wave.sendEvent');
+    expect(tracer.calls.spanNames).toContain('mojkit.sendEvent');
   });
 
   test('sendCommand wraps in tracer span', async () => {
@@ -943,7 +943,7 @@ describe('RabbitMQWaveTransport - Tracing Integration', () => {
     tracer.calls.returnValue = Promise.resolve(undefined);
     const { transport } = createTransport({ tracer });
 
-    const message: WaveCommandMessage = {
+    const message: MojkitCommandMessage = {
       kind: 'command',
       namespace: 'Test',
       name: 'TestCommand',
@@ -951,7 +951,7 @@ describe('RabbitMQWaveTransport - Tracing Integration', () => {
     };
 
     await transport.sendCommand(message);
-    expect(tracer.calls.spanNames).toContain('wave.sendCommand');
+    expect(tracer.calls.spanNames).toContain('mojkit.sendCommand');
   });
 
   test('sendQuery wraps in tracer span', async () => {
@@ -959,7 +959,7 @@ describe('RabbitMQWaveTransport - Tracing Integration', () => {
     tracer.calls.returnValue = Promise.resolve(undefined);
     const { transport } = createTransport({ tracer });
 
-    const message: WaveQueryMessage = {
+    const message: MojkitQueryMessage = {
       kind: 'query',
       namespace: 'Test',
       name: 'TestQuery',
@@ -967,15 +967,15 @@ describe('RabbitMQWaveTransport - Tracing Integration', () => {
     };
 
     await transport.sendQuery(message);
-    expect(tracer.calls.spanNames).toContain('wave.sendQuery');
+    expect(tracer.calls.spanNames).toContain('mojkit.sendQuery');
   });
 
   test('noop tracer does not interfere', async () => {
-    const transport = new RabbitMQWaveTransport({
+    const transport = new RabbitMQMojkitTransport({
       url: 'amqp://localhost:5672',
     });
 
-    const message: WaveEventMessage = {
+    const message: MojkitEventMessage = {
       kind: 'event',
       namespace: 'Test',
       name: 'TestEvent',
@@ -986,7 +986,7 @@ describe('RabbitMQWaveTransport - Tracing Integration', () => {
   });
 });
 
-describe('RabbitMQWaveTransport - Propagation Integration', () => {
+describe('RabbitMQMojkitTransport - Propagation Integration', () => {
   test('propagator inject is called for events', async () => {
     const propagator = createMockPropagator();
     propagator.calls.lastReturnValue = { traceparent: '00-trace123-456-01' };
@@ -995,7 +995,7 @@ describe('RabbitMQWaveTransport - Propagation Integration', () => {
 
     const { transport } = createTransport({ propagator, tracer });
 
-    const message: WaveEventMessage = {
+    const message: MojkitEventMessage = {
       kind: 'event',
       namespace: 'Test',
       name: 'TestEvent',
@@ -1014,7 +1014,7 @@ describe('RabbitMQWaveTransport - Propagation Integration', () => {
 
     const { transport } = createTransport({ propagator, tracer });
 
-    const message: WaveCommandMessage = {
+    const message: MojkitCommandMessage = {
       kind: 'command',
       namespace: 'Test',
       name: 'TestCommand',
@@ -1033,7 +1033,7 @@ describe('RabbitMQWaveTransport - Propagation Integration', () => {
 
     const { transport } = createTransport({ propagator, tracer });
 
-    const message: WaveQueryMessage = {
+    const message: MojkitQueryMessage = {
       kind: 'query',
       namespace: 'Test',
       name: 'TestQuery',
@@ -1045,11 +1045,11 @@ describe('RabbitMQWaveTransport - Propagation Integration', () => {
   });
 
   test('noop propagator returns empty object', async () => {
-    const transport = new RabbitMQWaveTransport({
+    const transport = new RabbitMQMojkitTransport({
       url: 'amqp://localhost:5672',
     });
 
-    const message: WaveEventMessage = {
+    const message: MojkitEventMessage = {
       kind: 'event',
       namespace: 'Test',
       name: 'TestEvent',
@@ -1060,7 +1060,7 @@ describe('RabbitMQWaveTransport - Propagation Integration', () => {
   });
 });
 
-describe('RabbitMQWaveTransport - Consumer Handler', () => {
+describe('RabbitMQMojkitTransport - Consumer Handler', () => {
   test('getConsumerHandler returns a function', () => {
     const { transport } = createTransport();
 
@@ -1173,7 +1173,7 @@ describe('RabbitMQWaveTransport - Consumer Handler', () => {
   });
 });
 
-describe('RabbitMQWaveTransport - registerPublisher', () => {
+describe('RabbitMQMojkitTransport - registerPublisher', () => {
   test('registerPublisher creates publisher with confirm mode', async () => {
     const { transport } = createTransport();
 
@@ -1208,7 +1208,7 @@ describe('RabbitMQWaveTransport - registerPublisher', () => {
   });
 });
 
-describe('RabbitMQWaveTransport - registerConsumer', () => {
+describe('RabbitMQMojkitTransport - registerConsumer', () => {
   test('registerConsumer creates consumer on queue', async () => {
     const { transport } = createTransport();
 
@@ -1262,38 +1262,38 @@ describe('RabbitMQWaveTransport - registerConsumer', () => {
   });
 });
 
-describe('RabbitMQWaveTransport - Edge Cases', () => {
+describe('RabbitMQMojkitTransport - Edge Cases', () => {
   test('handles empty namespace for exchange', () => {
     const { transport } = createTransport();
 
     const exchange = (transport as any).getExchange('');
-    expect(exchange).toBe('wave.default');
+    expect(exchange).toBe('mojkit.default');
   });
 
   test('handles undefined namespace for exchange', () => {
     const { transport } = createTransport();
 
     const exchange = (transport as any).getExchange(undefined);
-    expect(exchange).toBe('wave.default');
+    expect(exchange).toBe('mojkit.default');
   });
 
   test('handles single-part namespace', () => {
     const { transport } = createTransport();
 
     const exchange = (transport as any).getExchange('Billing');
-    expect(exchange).toBe('wave.billing');
+    expect(exchange).toBe('mojkit.billing');
   });
 
   test('handles three-part namespace', () => {
     const { transport } = createTransport();
 
     const exchange = (transport as any).getExchange('A.B.C');
-    expect(exchange).toBe('wave.a');
+    expect(exchange).toBe('mojkit.a');
   });
 
   test('sendEvent with undefined context', async () => {
     const { transport } = createTransport();
-    const message: WaveEventMessage = {
+    const message: MojkitEventMessage = {
       kind: 'event',
       namespace: 'Test',
       name: 'TestEvent',
@@ -1304,7 +1304,7 @@ describe('RabbitMQWaveTransport - Edge Cases', () => {
 
   test('sendCommand with awaitResponse undefined', async () => {
     const { transport } = createTransport();
-    const message: WaveCommandMessage = {
+    const message: MojkitCommandMessage = {
       kind: 'command',
       namespace: 'Test',
       name: 'TestCommand',
@@ -1319,15 +1319,15 @@ describe('RabbitMQWaveTransport - Edge Cases', () => {
 
     const longNamespace = 'A'.repeat(100);
     const exchange = (transport as any).getExchange(longNamespace);
-    expect(exchange).toBe('wave.' + longNamespace.split('.')[0].toLowerCase());
+    expect(exchange).toBe('mojkit.' + longNamespace.split('.')[0].toLowerCase());
   });
 });
 
-describe('RabbitMQWaveTransport - Message Type Handling', () => {
+describe('RabbitMQMojkitTransport - Message Type Handling', () => {
   test('event messages preserve payload', async () => {
     const { transport } = createTransport();
 
-    const message: WaveEventMessage<{ id: string; data: Record<string, unknown> }> = {
+    const message: MojkitEventMessage<{ id: string; data: Record<string, unknown> }> = {
       kind: 'event',
       namespace: 'Test',
       name: 'TestEvent',
@@ -1344,7 +1344,7 @@ describe('RabbitMQWaveTransport - Message Type Handling', () => {
   test('command messages preserve awaitResponse flag', async () => {
     const { transport } = createTransport();
 
-    const message: WaveCommandMessage = {
+    const message: MojkitCommandMessage = {
       kind: 'command',
       namespace: 'Test',
       name: 'TestCommand',
@@ -1362,7 +1362,7 @@ describe('RabbitMQWaveTransport - Message Type Handling', () => {
   test('query messages work with any payload type', async () => {
     const { transport } = createTransport();
 
-    const message: WaveQueryMessage<number, string> = {
+    const message: MojkitQueryMessage<number, string> = {
       kind: 'query',
       namespace: 'Test',
       name: 'TestQuery',
@@ -1377,35 +1377,35 @@ describe('RabbitMQWaveTransport - Message Type Handling', () => {
   });
 });
 
-describe('RabbitMQWaveTransport - Reply Queue Management', () => {
+describe('RabbitMQMojkitTransport - Reply Queue Management', () => {
   test('getReplyQueueName generates unique queue names per exchange', () => {
     const { transport } = createTransport();
 
-    const q1 = (transport as any).getReplyQueueName('wave.a', 'command');
-    const q2 = (transport as any).getReplyQueueName('wave.b', 'command');
+    const q1 = (transport as any).getReplyQueueName('mojkit.a', 'command');
+    const q2 = (transport as any).getReplyQueueName('mojkit.b', 'command');
 
-    expect(q1).toBe('wave.a.command-response');
-    expect(q2).toBe('wave.b.command-response');
+    expect(q1).toBe('mojkit.a.command-response');
+    expect(q2).toBe('mojkit.b.command-response');
     expect(q1).not.toBe(q2);
   });
 
   test('getReplyQueueName generates different queues for command vs query', () => {
     const { transport } = createTransport();
 
-    const commandQueue = (transport as any).getReplyQueueName('wave.test', 'command');
-    const queryQueue = (transport as any).getReplyQueueName('wave.test', 'query');
+    const commandQueue = (transport as any).getReplyQueueName('mojkit.test', 'command');
+    const queryQueue = (transport as any).getReplyQueueName('mojkit.test', 'query');
 
-    expect(commandQueue).toBe('wave.test.command-response');
-    expect(queryQueue).toBe('wave.test.query-response');
+    expect(commandQueue).toBe('mojkit.test.command-response');
+    expect(queryQueue).toBe('mojkit.test.query-response');
     expect(commandQueue).not.toBe(queryQueue);
   });
 });
 
-describe('RabbitMQWaveTransport - CloudEvent Building', () => {
+describe('RabbitMQMojkitTransport - CloudEvent Building', () => {
   test('sendEvent builds CloudEvent with correct type format', async () => {
     const { transport } = createTransport();
 
-    const message: WaveEventMessage = {
+    const message: MojkitEventMessage = {
       kind: 'event',
       namespace: 'Billing',
       name: 'InvoiceCreated',
@@ -1422,7 +1422,7 @@ describe('RabbitMQWaveTransport - CloudEvent Building', () => {
   test('sendCommand builds CloudEvent with reply metadata', async () => {
     const { transport } = createTransport();
 
-    const message: WaveCommandMessage = {
+    const message: MojkitCommandMessage = {
       kind: 'command',
       namespace: 'Billing',
       name: 'ProcessPayment',
@@ -1438,7 +1438,7 @@ describe('RabbitMQWaveTransport - CloudEvent Building', () => {
   });
 });
 
-describe('RabbitMQWaveTransport - Error Handling', () => {
+describe('RabbitMQMojkitTransport - Error Handling', () => {
   test('connection error clears maps', () => {
     const { transport, mockConnection } = createTransport();
 

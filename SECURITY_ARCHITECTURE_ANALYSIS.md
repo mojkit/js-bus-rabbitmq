@@ -1,6 +1,6 @@
 # RabbitMQ Wave Transport - Security & Architecture Analysis
 
-**Project:** `@wave/bus-rabbitmq`  
+**Project:** `@mojkit/bus-rabbitmq`  
 **Analysis Date:** May 2025  
 **Analyst Role:** Senior Software Architect  
 **Analysis Scope:** Deep-dive security vulnerabilities, logic flaws, and architectural improvements
@@ -253,7 +253,7 @@ class AccessControlManager {
 
 ```typescript
 private getQueueName(kind: WaveMessageKind, namespace: string, name: string): string {
-  return `wave.${kind}.queue.${namespace}.${name}`; // UNSAFE
+  return `mojkit.${kind}.queue.${namespace}.${name}`; // UNSAFE
 }
 ```
 
@@ -287,7 +287,7 @@ private sanitizeIdentifier(input: string): string {
 }
 
 private getQueueName(kind: WaveMessageKind, namespace: string, name: string): string {
-  return `wave.${kind}.queue.${this.sanitizeIdentifier(namespace)}.${this.sanitizeIdentifier(name)}`;
+  return `mojkit.${kind}.queue.${this.sanitizeIdentifier(namespace)}.${this.sanitizeIdentifier(name)}`;
 }
 ```
 
@@ -631,7 +631,7 @@ class NamespaceManager {
   
   getExchange(namespace: ParsedNamespace): string {
     // Use full namespace for exchange to maintain isolation
-    return `wave.${namespace.full.replace(/\./g, '-')}`;
+    return `mojkit.${namespace.full.replace(/\./g, '-')}`;
   }
 }
 ```
@@ -684,13 +684,13 @@ interface MetricsCollector {
 
 class PrometheusMetricsCollector implements MetricsCollector {
   private messagesSent = new Counter({
-    name: 'wave_messages_sent_total',
+    name: 'mojkit_messages_sent_total',
     help: 'Total messages sent',
     labelNames: ['namespace', 'kind']
   });
   
   private messageDuration = new Histogram({
-    name: 'wave_message_duration_seconds',
+    name: 'mojkit_message_duration_seconds',
     help: 'Message processing duration',
     labelNames: ['namespace', 'kind'],
     buckets: [0.001, 0.01, 0.1, 1, 5, 10]

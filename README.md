@@ -1,10 +1,10 @@
-# @moj/bus-rabbitmq
+# @mojkit/bus-rabbitmq
 
 A lightweight, TypeScript-first distributed messaging bus built on top of RabbitMQ, implementing the CloudEvent specification and Wave transport pattern for microservices communication.
 
 ## Overview
 
-`@moj/bus-rabbitmq` provides a high-level abstraction for building distributed systems with RabbitMQ. It supports three fundamental message types:
+`@mojkit/bus-rabbitmq` provides a high-level abstraction for building distributed systems with RabbitMQ. It supports three fundamental message types:
 
 - **Events** - Fire-and-forget notifications (e.g., `UserRegistered`)
 - **Commands** - Request-response operations with optional acknowledgments (e.g., `CreateInvoice`)
@@ -25,11 +25,11 @@ The package integrates with OpenTelemetry for distributed tracing, follows Cloud
 ## Installation
 
 ```bash
-npm install @moj/bus-rabbitmq
+npm install @mojkit/bus-rabbitmq
 # or
-yarn add @moj/bus-rabbitmq
+yarn add @mojkit/bus-rabbitmq
 # or
-bun add @moj/bus-rabbitmq
+bun add @mojkit/bus-rabbitmq
 ```
 
 **Requirements:**
@@ -41,7 +41,7 @@ bun add @moj/bus-rabbitmq
 ### Basic Setup
 
 ```typescript
-import createBus from '@moj/bus-rabbitmq';
+import createBus from '@mojkit/bus-rabbitmq';
 
 // Create a bus instance (uses default RabbitMQ connection)
 const bus = createBus();
@@ -60,7 +60,7 @@ const bus = createBus({
 Events are fire-and-forget notifications. They don't expect any response.
 
 ```typescript
-import createBus from '@moj/bus-rabbitmq';
+import createBus from '@mojkit/bus-rabbitmq';
 
 const bus = createBus();
 
@@ -82,7 +82,7 @@ console.log('User created event sent');
 ### 2. Handling Events
 
 ```typescript
-import createBus from '@moj/bus-rabbitmq';
+import createBus from '@mojkit/bus-rabbitmq';
 
 const bus = createBus();
 
@@ -109,7 +109,7 @@ console.log('Event listener registered');
 Commands support request-response pattern with optional timeouts.
 
 ```typescript
-import createBus from '@moj/bus-rabbitmq';
+import createBus from '@mojkit/bus-rabbitmq';
 
 interface CreateInvoiceCommand {
   customerId: string;
@@ -152,7 +152,7 @@ console.log('Invoice created:', response);
 ### 4. Handling Commands
 
 ```typescript
-import createBus from '@moj/bus-rabbitmq';
+import createBus from '@mojkit/bus-rabbitmq';
 
 interface CreateInvoiceCommand {
   customerId: string;
@@ -198,7 +198,7 @@ const unsubscribe = await bus.addCommandListener<CreateInvoiceCommand, InvoiceRe
 Queries are synchronous data retrieval operations.
 
 ```typescript
-import createBus from '@moj/bus-rabbitmq';
+import createBus from '@mojkit/bus-rabbitmq';
 
 interface GetUserQuery {
   userId: string;
@@ -233,7 +233,7 @@ console.log('User:', user);
 ### 6. Handling Queries
 
 ```typescript
-import createBus from '@moj/bus-rabbitmq';
+import createBus from '@mojkit/bus-rabbitmq';
 
 interface GetUserQuery {
   userId: string;
@@ -295,7 +295,7 @@ await bus.addEventListener('Notifications', 'EmailSent', async (event, context) 
 ### 8. Graceful Shutdown
 
 ```typescript
-import createBus from '@moj/bus-rabbitmq';
+import createBus from '@mojkit/bus-rabbitmq';
 
 const bus = createBus();
 
@@ -321,7 +321,7 @@ process.on('SIGINT', async () => {
 ### Custom Tracer, Logger, and Propagator
 
 ```typescript
-import createBus, { WaveTracer, WaveLogger, WavePropagator } from '@moj/bus-rabbitmq';
+import createBus, { WaveTracer, WaveLogger, WavePropagator } from '@mojkit/bus-rabbitmq';
 
 class CustomLogger implements WaveLogger {
   info(key: string, data: any) {
@@ -488,7 +488,7 @@ interface WaveBaseContext {
 ### Using Context
 
 ```typescript
-import createBus from '@moj/bus-rabbitmq';
+import createBus from '@mojkit/bus-rabbitmq';
 
 const bus = createBus();
 
@@ -518,8 +518,8 @@ Context fields are mapped to CloudEvents `extensions`:
 {
   "specversion": "1.0",
   "id": "uuid-123",
-  "source": "wave://Billing",
-  "type": "wave.event.Billing.InvoiceCreated",
+  "source": "mojkit://Billing",
+  "type": "mojkit.event.Billing.InvoiceCreated",
   "data": { "invoiceId": "INV-001", "amount": 100 },
   "extensions": {
     "aggregateId": "invoice-123",

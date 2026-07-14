@@ -35,7 +35,7 @@ export interface CloudEventV1<
 export interface CloudEventBuildOptions {
   /**
    * CloudEvents "source". For Wave this is typically the bounded context
-   * or service name, e.g. "wave://billing/Invoice".
+   * or service name, e.g. "mojkit://billing/Invoice".
    */
   source: string;
 
@@ -80,7 +80,7 @@ export function buildCloudEvent<
     specversion: '1.0',
     id: message.id ?? randomUUID(),
     source: options.source,
-    type: `wave.${kind}.${message.namespace}.${message.name}`,
+    type: `mojkit.${kind}.${message.namespace}.${message.name}`,
     subject: `${message.namespace}.${message.name}`,
     time: now.toISOString(),
     datacontenttype: 'application/json',

@@ -51,16 +51,16 @@ current status:
 
 ```js
 rabbitmq.consumer.ready {
-  exchange: "wave.Test",
+  exchange: "mojkit.Test",
   type: "topic",
-  queue: "wave.command.queue.Test.testCommand",
+  queue: "mojkit.command.queue.Test.testCommand",
   routingKey: "Test.testCommand",
 }
 ```
 
 ### Create an idempotent package for interfaces (P4)
 
-We want to build `moj-bus-nats` package too. So there is need to separate interface classes to another package that
+We want to build `mojkit-bus-nats` package too. So there is need to separate interface classes to another package that
 should import into both packages
 
 ### Add more integration test (P1)
@@ -85,7 +85,7 @@ Test two type of nack (with and without requeue).
 
 ### Customizable prefix (P3)
 
-We’ve been using “wave” as the prefix for all queues and exchanges,
+We’ve been using “mojkit” as the prefix for all queues and exchanges,
 but it really should be set in the initialization options.
 
 ### Quorum queues (P1)

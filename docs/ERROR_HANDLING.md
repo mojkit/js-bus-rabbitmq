@@ -72,7 +72,7 @@ This design ensures:
 Base class for domain errors that can be serialized across service boundaries.
 
 ```typescript
-import { SerializableError } from '@wave/core/bus';
+import { SerializableError } from '@mojkit/core/bus';
 
 class ValidationError extends SerializableError {
   constructor(message: string, field: string) {
@@ -151,7 +151,7 @@ Example error response:
 
 ```typescript
 // domains/UserManagement/errors.ts
-import { SerializableError } from '@wave/core/bus';
+import { SerializableError } from '@mojkit/core/bus';
 
 export class ValidationError extends SerializableError {
   constructor(message: string, field: string, value?: any) {
@@ -208,7 +208,7 @@ export async function createUserHandler(message, context) {
 
 ```typescript
 // Service B calling Service A
-import { RemoteServiceError } from '@wave/core/bus';
+import { RemoteServiceError } from '@mojkit/core/bus';
 
 async function registerUser(email: string, name: string) {
   try {

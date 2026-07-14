@@ -47,7 +47,7 @@ import type {
  *
  * @example
  * ```typescript
- * import createBus from '@moj/bus/rabbitmq';
+ * import createBus from '@mojkit/bus/rabbitmq';
  *
  * const bus = createBus({ prefetchCount: 10 });
  *
@@ -440,7 +440,7 @@ export class RabbitMQWaveTransport
   public async sendEvent<TPayload = unknown>(
     message: WaveEventMessage<TPayload>
   ): Promise<void> {
-    return this.tracer.startActiveSpan('wave.sendEvent', async () => {
+    return this.tracer.startActiveSpan('mojkit.sendEvent', async () => {
       await this.ensureConnected();
 
       const exchange: string = this.getExchange(message.namespace);
@@ -456,7 +456,7 @@ export class RabbitMQWaveTransport
       }
 
       const cloudEvent = buildCloudEvent('event', messageWithId, {
-        source: `wave://${message.namespace}`,
+        source: `mojkit://${message.namespace}`,
         extensions: this.propagator.inject(),
       });
 
@@ -532,7 +532,7 @@ export class RabbitMQWaveTransport
   public async sendCommand<TPayload = unknown, TResponse = unknown>(
     message: WaveCommandMessage<TPayload, TResponse>
   ): Promise<TResponse | void> {
-    return this.tracer.startActiveSpan('wave.sendCommand', async () => {
+    return this.tracer.startActiveSpan('mojkit.sendCommand', async () => {
       await this.ensureConnected();
 
       // The exchange for destination namespace
@@ -556,7 +556,7 @@ export class RabbitMQWaveTransport
         };
 
         const cloudEventWithMetadata = buildCloudEvent('command', messageWithId, {
-          source: `wave://${message.namespace}`, // FIXME: invalid!! The source namespace is not "message.namespace"!
+          source: `mojkit://${message.namespace}`, // FIXME: invalid!! The source namespace is not "message.namespace"!
           extensions: {
             ...this.propagator.inject(),
             correlationId,
@@ -592,7 +592,7 @@ export class RabbitMQWaveTransport
       };
 
       const cloudEvent = buildCloudEvent('command', messageWithId, {
-        source: `wave://${message.namespace}`,
+        source: `mojkit://${message.namespace}`,
         extensions: this.propagator.inject(),
       });
 
@@ -637,7 +637,7 @@ export class RabbitMQWaveTransport
   public async sendQuery<TPayload = unknown, TResponse = unknown>(
     message: WaveQueryMessage<TPayload, TResponse>
   ): Promise<TResponse> {
-    return this.tracer.startActiveSpan('wave.sendQuery', async () => {
+    return this.tracer.startActiveSpan('mojkit.sendQuery', async () => {
       await this.ensureConnected();
 
       const exchange = this.getExchange(message.namespace);
@@ -655,7 +655,7 @@ export class RabbitMQWaveTransport
       };
 
       const cloudEvent = buildCloudEvent('query', messageWithId, {
-        source: `wave://${message.namespace}`,
+        source: `mojkit://${message.namespace}`,
         extensions: {
           ...this.propagator.inject(),
           correlationId,
@@ -1080,15 +1080,15 @@ export class RabbitMQWaveTransport
   /**
    * Returns the exchange name for a given namespace.
    *
-   * The format is `wave.<first-part-of-namespace>` (e.g., `"wave.billing"` for
-   * `"Billing.Invoice"`). Falls back to `"wave.default"` if the namespace is empty.
+   * The format is `mojkit.<first-part-of-namespace>` (e.g., `"mojkit.billing"` for
+   * `"Billing.Invoice"`). Falls back to `"mojkit.default"` if the namespace is empty.
    *
    * @param namespace - The namespace to derive the exchange from.
    * @returns The exchange name.
    * @internal
    */
   private getExchange(namespace?: string): string {
-    const prefix: string = 'wave';
+    const prefix: string = 'mojkit';
     const suffix: string = namespace?.split('.')[0] ?? 'default';
     return `${prefix}.${suffix}`;
   }
@@ -1110,8 +1110,8 @@ export class RabbitMQWaveTransport
   /**
    * Returns the queue name for a given kind, namespace, and name.
    *
-   * The format is `wave.<kind>.queue.<namespace>.<name>`
-   * (e.g., `"wave.event.queue.Billing.Invoice.InvoiceCreated"`).
+   * The format is `mojkit.<kind>.queue.<namespace>.<name>`
+   * (e.g., `"mojkit.event.queue.Billing.Invoice.InvoiceCreated"`).
    *
    * @param kind - The message kind (event, command, or query).
    * @param namespace - The bounded context.
@@ -1124,14 +1124,14 @@ export class RabbitMQWaveTransport
     namespace: string,
     name: string
   ): string {
-    return `wave.${kind}.queue.${namespace}.${name}`;
+    return `mojkit.${kind}.queue.${namespace}.${name}`;
   }
 
   /**
    * Returns the reply queue name for an exchange and kind.
    *
    * The format is `<exchange>.<kind>-response`
-   * (e.g., `"wave.billing.command-response"`).
+   * (e.g., `"mojkit.billing.command-response"`).
    *
    * @param exchange - The exchange name.
    * @param kind - The message kind (command or query).

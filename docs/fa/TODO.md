@@ -1,4 +1,4 @@
-I'm developing a new framework in Typescript that name is "wave".
+I'm developing a new framework in Typescript that name is "mojkit".
 The principles are: microservice, DDD, CQRS, EventSourcing.
 The communication between services are by message brokers like rabbitmq;
 and this package is a rabbitmq driver for this purpose.

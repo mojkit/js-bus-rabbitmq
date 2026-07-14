@@ -79,8 +79,8 @@ The context is mapped to CloudEvents as follows:
 {
   "specversion": "1.0",
   "id": "uuid-123",
-  "source": "wave://Billing",
-  "type": "wave.event.Billing.InvoiceCreated",
+  "source": "mojkit://Billing",
+  "type": "mojkit.event.Billing.InvoiceCreated",
   "subject": "Billing.InvoiceCreated",
   "time": "2025-05-19T10:00:00Z",
   "datacontenttype": "application/json",
@@ -105,7 +105,7 @@ The context is mapped to CloudEvents as follows:
 ### Sending an Event with Context
 
 ```typescript
-import createBus from '@wave/bus-rabbitmq';
+import createBus from '@mojkit/bus-rabbitmq';
 
 const bus = createBus();
 

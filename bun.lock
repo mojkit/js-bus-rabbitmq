@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "@wave/bus-rabbitmq",
+      "name": "@mojkit/bus-rabbitmq",
       "dependencies": {
         "rabbitmq-client": "^5.0.8",
       },

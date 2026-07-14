@@ -26,7 +26,7 @@ export interface WaveTracer {
    *
    * @example
    * ```typescript
-   * const result = await tracer.startActiveSpan('wave.sendCommand', async () => {
+   * const result = await tracer.startActiveSpan('mojkit.sendCommand', async () => {
    *   return await bus.sendCommand(myCommand);
    * });
    * ```

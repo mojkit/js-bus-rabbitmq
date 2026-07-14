@@ -7,7 +7,7 @@
  *
  * @example
  * ```typescript
- * import createBus from '@moj/bus/rabbitmq';
+ * import createBus from '@mojkit/bus/rabbitmq';
  *
  * const bus = createBus({
  *   prefetchCount: 10

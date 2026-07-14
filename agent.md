@@ -4,7 +4,7 @@
 
 This is the RabbitMQ driver package for the **Wave** framework's bus system. Wave is a large-scale microservice framework built on **DDD** (Domain-Driven Design) and **CQRS** (Command-Query Responsibility Segregation) principles. Each service in the Wave ecosystem connects to other services via this RabbitMQ-based bus.
 
-**Package:** `@wave/bus-rabbitmq`  
+**Package:** `@mojkit/bus-rabbitmq`  
 **Language:** TypeScript  
 **Purpose:** Message bus implementation using RabbitMQ for distributed microservice communication
 
@@ -124,7 +124,7 @@ interface ExecutionContext {
 ### Basic Setup
 
 ```typescript
-import createBus from '@wave/bus-rabbitmq';
+import createBus from '@mojkit/bus-rabbitmq';
 
 // Default configuration (uses RABBITMQ_URL env or localhost)
 const bus = createBus();
@@ -144,7 +144,7 @@ import createBus, {
   WaveTracer,
   WaveLogger,
   WavePropagator
-} from '@moj/bus-rabbitmq';
+} from '@mojkit/bus-rabbitmq';
 
 const bus = createBus(
   { url: 'amqp://localhost:5672' },
@@ -303,7 +303,7 @@ The package configures the following RabbitMQ entities:
 
 ### Exchanges
 
-Each first level namespace has it's own exchange. ex: "wave.UserManagement". If the namespace is not defined, the exchange can be one these:
+Each first level namespace has it's own exchange. ex: "mojkit.UserManagement". If the namespace is not defined, the exchange can be one these:
 
 - **eventPublisher**: For publishing events (topic exchange)
 - **commandPublisher**: For publishing commands (topic exchange)

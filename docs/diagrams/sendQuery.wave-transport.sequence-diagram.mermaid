@@ -18,7 +18,7 @@ sequenceDiagram
     bus ->> bus: buildCloudEvent("query", message,\n  extensions = trace context)
 
     %% RPC flow using rabbitmq-client (request is CloudEvent)
-    bus ->> +rpc: send("wave.queries.{namespace}.{name}", CloudEventV1)
+    bus ->> +rpc: send("mojkit.queries.{namespace}.{name}", CloudEventV1)
     rpc ->> +server: BasicPublish(CloudEventV1) + wait for reply
     server -->> -rpc: BasicDeliver (response)
     rpc -->> -bus: { body: TResponse }
