@@ -705,7 +705,7 @@ export class RabbitMQWaveTransport
     // Send directly to the reply queue (no exchange, no routing key)
     await this.eventPublisher.get(replyQueue)!.send(
       {
-        queue: replyQueue,
+        routingKey: replyQueue,
       },
       response
     );
@@ -915,7 +915,7 @@ export class RabbitMQWaveTransport
    * @internal
    */
   private async registerConsumer(
-    listenerMap: Map<string, { handler: Consumer; options: ListenerOptions; close(): Promise<void> }>,
+    listenerMap: Map<string, { handler: Consumer; options: ListenerOptions; close?(): Promise<void> }>,
     exchange: string,
     routingKey: string,
     queueName: string,
