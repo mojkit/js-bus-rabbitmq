@@ -1,16 +1,16 @@
 /**
- * @file Logging.ts - Wave logging abstraction.
+ * @file Logging.ts - Mojkit logging abstraction.
  *
  * This module defines a minimal logging interface and provides two implementations:
  * a no-op logger (for environments where logging is not needed) and a simple
  * console logger for development/debugging.
  *
- * A concrete logger adapter (e.g., Winston, Pino) should live in the base Wave
+ * A concrete logger adapter (e.g., Winston, Pino) should live in the base Mojkit
  * package and be injected into this transport via dependency injection.
  */
 
 /**
- * Minimal logging interface used throughout the Wave bus.
+ * Minimal logging interface used throughout the Mojkit bus.
  *
  * All methods accept an optional metadata object that can contain
  * additional structured information (e.g., user IDs, correlation IDs, stack traces).
@@ -21,7 +21,7 @@
  * logger.error('command.failed', { error: err.message, correlationId: 'abc-123' });
  * ```
  */
-export interface WaveLogger {
+export interface MojkitLogger {
   /**
    * Log a debug-level message.
    * @param message - A short human-readable message describing the event.
@@ -52,11 +52,11 @@ export interface WaveLogger {
 }
 
 /**
- * A no-op implementation of {@link WaveLogger} that discards all log messages.
+ * A no-op implementation of {@link MojkitLogger} that discards all log messages.
  *
  * This is useful in testing environments or when logging is provided externally.
  */
-export class NoopWaveLogger implements WaveLogger {
+export class NoopMojkitLogger implements MojkitLogger {
   debug(): void {}
   info(): void {}
   warn(): void {}
@@ -64,7 +64,7 @@ export class NoopWaveLogger implements WaveLogger {
 }
 
 /**
- * A simple console-based implementation of {@link WaveLogger}.
+ * A simple console-based implementation of {@link MojkitLogger}.
  *
  * Writes all log levels to `console.log` except `error`, which writes to `console.error`.
  * Intended for development and debugging purposes only; not suitable for production use
@@ -72,10 +72,10 @@ export class NoopWaveLogger implements WaveLogger {
  *
  * @example
  * ```typescript
- * const bus = createBus({}, myTracer, new ConsoleWaveLogger(), myPropagator);
+ * const bus = createBus({}, myTracer, new ConsoleMojkitLogger(), myPropagator);
  * ```
  */
-export class ConsoleWaveLogger implements WaveLogger {
+export class ConsoleMojkitLogger implements MojkitLogger {
   debug(message: string, meta?: Record<string, unknown>): void {
     console.log(message, meta);
   }

@@ -1,10 +1,10 @@
 sequenceDiagram
   participant app as Application
-  participant bus as WaveTransport<br/>(RabbitMQWaveTransport)
+  participant bus as MojkitTransport<br/>(RabbitMQMojkitTransport)
   participant rpc as RPCClient
   participant server as RabbitMQ server
 
-  %% Application sends a Wave query message
+  %% Application sends a Mojkit query message
   app ->> +bus: sendQuery({\n  kind: "query",\n  namespace,\n  name,\n  payload,\n  context\n})
   activate bus
     alt queryClient not initialized

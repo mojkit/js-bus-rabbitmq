@@ -1,8 +1,8 @@
 /**
- * @file index.ts - Main entry point for the RabbitMQ Wave transport module.
+ * @file index.ts - Main entry point for the RabbitMQ Mojkit transport module.
  *
  * This module provides a high-level abstraction for communicating with RabbitMQ
- * using the Wave bus pattern. It supports three message types: commands (request/response),
+ * using the Mojkit bus pattern. It supports three message types: commands (request/response),
  * events (fire-and-forget), and queries (synchronous data retrieval).
  *
  * @example
@@ -28,74 +28,74 @@
  * ```
  */
 
-import { RabbitMQWaveTransport } from './RabbitMQWaveTransport';
+import { RabbitMQMojkitTransport } from './RabbitMQMojkitTransport';
 import type { RabbitMQConfig } from './RabbitMQBase';
-import type { WaveLogger } from './Logging';
-import { NoopWaveLogger } from './Logging';
-import type { WavePropagator } from './Propagation';
-import { NoopWavePropagator } from './Propagation';
-import type { WaveTracer } from './Tracing';
-import { NoopWaveTracer } from './Tracing';
+import type { MojkitLogger } from './Logging';
+import { NoopMojkitLogger } from './Logging';
+import type { MojkitPropagator } from './Propagation';
+import { NoopMojkitPropagator } from './Propagation';
+import type { MojkitTracer } from './Tracing';
+import { NoopMojkitTracer } from './Tracing';
 
 /**
- * Re-exports the WaveTransport interface for external use.
- * @see {@link WaveTransport}
+ * Re-exports the MojkitTransport interface for external use.
+ * @see {@link MojkitTransport}
  */
-export type { WaveTransport } from './WaveTransport';
+export type { MojkitTransport } from './MojkitTransport';
 
 /**
  * Re-exports context types for external use.
  */
-export type { WaveBaseContext, WaveEventContext, WaveCommandContext, WaveQueryContext } from './WaveTransport';
+export type { MojkitBaseContext, MojkitEventContext, MojkitCommandContext, MojkitQueryContext } from './MojkitTransport';
 
 /**
- * Re-exports the WaveLogger interface for external use.
- * @see {@link WaveLogger}
+ * Re-exports the MojkitLogger interface for external use.
+ * @see {@link MojkitLogger}
  */
-export type { WaveLogger } from './Logging';
+export type { MojkitLogger } from './Logging';
 
 /**
- * Re-exports the WavePropagator interface for external use.
- * @see {@link WavePropagator}
+ * Re-exports the MojkitPropagator interface for external use.
+ * @see {@link MojkitPropagator}
  */
-export type { WavePropagator } from './Propagation';
+export type { MojkitPropagator } from './Propagation';
 
 /**
- * Re-exports the WaveTracer interface for external use.
- * @see {@link WaveTracer}
+ * Re-exports the MojkitTracer interface for external use.
+ * @see {@link MojkitTracer}
  */
-export type { WaveTracer } from './Tracing';
+export type { MojkitTracer } from './Tracing';
 
 /**
  * Re-exports message handler types, execution context, and listener options.
- * @see {@link WaveHandler}
+ * @see {@link MojkitHandler}
  * @see {@link ExecutionContext}
  * @see {@link Unsubscribe}
  * @see {@link ListenerOptions}
  */
 export type {
-  WaveHandler,
+  MojkitHandler,
   ExecutionContext,
   Unsubscribe,
   ListenerOptions,
-} from './WaveTransport';
+} from './MojkitTransport';
 
 /**
  * Re-exports message types for external use.
- * @see {@link WaveCommandMessage}
- * @see {@link WaveEventMessage}
- * @see {@link WaveQueryMessage}
- * @see {@link WaveSendOptions}
+ * @see {@link MojkitCommandMessage}
+ * @see {@link MojkitEventMessage}
+ * @see {@link MojkitQueryMessage}
+ * @see {@link MojkitSendOptions}
  */
 export type {
-  WaveCommandMessage,
-  WaveEventMessage,
-  WaveQueryMessage,
-  WaveSendOptions,
-  WaveMessageKind,
-  WaveBaseMessage,
-  WaveErrorResponse,
-} from './WaveTransport';
+  MojkitCommandMessage,
+  MojkitEventMessage,
+  MojkitQueryMessage,
+  MojkitSendOptions,
+  MojkitMessageKind,
+  MojkitBaseMessage,
+  MojkitErrorResponse,
+} from './MojkitTransport';
 
 /**
  * Re-exports RabbitMQ configuration type.
@@ -104,93 +104,93 @@ export type {
 export type { RabbitMQConfig } from './RabbitMQBase';
 
 /**
- * Argument types for RabbitMQWaveTransport public methods.
+ * Argument types for RabbitMQMojkitTransport public methods.
  * These types allow consumers to import and use the exact parameter types
  * expected by each method without needing to reconstruct them.
  */
 
 /**
  * Arguments for the `sendCommand` method.
- * @see {@link RabbitMQWaveTransport.sendCommand}
+ * @see {@link RabbitMQMojkitTransport.sendCommand}
  */
 export type SendCommandArgs<
   TPayload = unknown,
   TResponse = unknown,
   TContext extends Record<string, any> = Record<string, any>,
 > = [
-  message: import('./WaveTransport').WaveCommandMessage<TPayload, TResponse, TContext>,
-  options?: import('./WaveTransport').WaveSendOptions,
+  message: import('./MojkitTransport').MojkitCommandMessage<TPayload, TResponse, TContext>,
+  options?: import('./MojkitTransport').MojkitSendOptions,
 ];
 
 /**
  * Arguments for the `sendEvent` method.
- * @see {@link RabbitMQWaveTransport.sendEvent}
+ * @see {@link RabbitMQMojkitTransport.sendEvent}
  */
 export type SendEventArgs<
   TPayload = unknown,
   TContext extends Record<string, any> = Record<string, any>,
 > = [
-  message: import('./WaveTransport').WaveEventMessage<TPayload, TContext>,
-  options?: import('./WaveTransport').WaveSendOptions,
+  message: import('./MojkitTransport').MojkitEventMessage<TPayload, TContext>,
+  options?: import('./MojkitTransport').MojkitSendOptions,
 ];
 
 /**
  * Arguments for the `sendQuery` method.
- * @see {@link RabbitMQWaveTransport.sendQuery}
+ * @see {@link RabbitMQMojkitTransport.sendQuery}
  */
 export type SendQueryArgs<
   TPayload = unknown,
   TResponse = unknown,
   TContext extends Record<string, any> = Record<string, any>,
 > = [
-  message: import('./WaveTransport').WaveQueryMessage<TPayload, TResponse, TContext>,
-  options?: import('./WaveTransport').WaveSendOptions,
+  message: import('./MojkitTransport').MojkitQueryMessage<TPayload, TResponse, TContext>,
+  options?: import('./MojkitTransport').MojkitSendOptions,
 ];
 
 /**
  * Arguments for the `addCommandListener` method.
- * @see {@link RabbitMQWaveTransport.addCommandListener}
+ * @see {@link RabbitMQMojkitTransport.addCommandListener}
  */
 export type AddCommandListenerArgs = [
   namespace: string,
   name: string,
-  handler: import('./WaveTransport').BaseMessageHandler,
-  options?: import('./WaveTransport').ListenerOptions,
+  handler: import('./MojkitTransport').BaseMessageHandler,
+  options?: import('./MojkitTransport').ListenerOptions,
 ];
 
 /**
  * Arguments for the `addEventListener` method.
- * @see {@link RabbitMQWaveTransport.addEventListener}
+ * @see {@link RabbitMQMojkitTransport.addEventListener}
  */
 export type AddEventListenerArgs = [
   namespace: string,
   name: string,
-  handler: import('./WaveTransport').BaseMessageHandler,
-  options?: import('./WaveTransport').ListenerOptions,
+  handler: import('./MojkitTransport').BaseMessageHandler,
+  options?: import('./MojkitTransport').ListenerOptions,
 ];
 
 /**
  * Arguments for the `addQueryListener` method.
- * @see {@link RabbitMQWaveTransport.addQueryListener}
+ * @see {@link RabbitMQMojkitTransport.addQueryListener}
  */
 export type AddQueryListenerArgs = [
   namespace: string,
   name: string,
-  handler: import('./WaveTransport').BaseMessageHandler,
-  options?: import('./WaveTransport').ListenerOptions,
+  handler: import('./MojkitTransport').BaseMessageHandler,
+  options?: import('./MojkitTransport').ListenerOptions,
 ];
 
 /**
  * Arguments for the `shutdown` method.
- * @see {@link RabbitMQWaveTransport.shutdown}
+ * @see {@link RabbitMQMojkitTransport.shutdown}
  */
 export type ShutdownArgs = [];
 
 /**
- * Configuration options for creating a RabbitMQ Wave bus instance.
+ * Configuration options for creating a RabbitMQ Mojkit bus instance.
  *
  * This function provides a convenient way to create a fully configured
- * RabbitMQWaveTransport instance with sensible defaults. The connection URL
+ * RabbitMQMojkitTransport instance with sensible defaults. The connection URL
  * defaults to a local RabbitMQ instance if the `RABBITMQ_URL` environment
  * variable is not set.
  *
@@ -208,7 +208,7 @@ export type ShutdownArgs = [];
  * @param propagator - Trace context propagator for injecting/extracting distributed tracing metadata.
  *   Defaults to a no-op propagator when not provided.
  *
- * @returns A configured {@link RabbitMQWaveTransport} instance ready for use.
+ * @returns A configured {@link RabbitMQMojkitTransport} instance ready for use.
  *
  * @example
  * ```typescript
@@ -229,11 +229,11 @@ export type ShutdownArgs = [];
  */
 export default function createBus(
   config: Partial<RabbitMQConfig> = {},
-  tracer: WaveTracer = new NoopWaveTracer(),
-  logger: WaveLogger = new NoopWaveLogger(),
-  propagator: WavePropagator = new NoopWavePropagator()
-): RabbitMQWaveTransport {
-  const bus = new RabbitMQWaveTransport(
+  tracer: MojkitTracer = new NoopMojkitTracer(),
+  logger: MojkitLogger = new NoopMojkitLogger(),
+  propagator: MojkitPropagator = new NoopMojkitPropagator()
+): RabbitMQMojkitTransport {
+  const bus = new RabbitMQMojkitTransport(
     {
       url: process.env.RABBITMQ_URL ?? 'amqp://guest:guest@localhost:5672',
       prefetchCount: 2,

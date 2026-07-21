@@ -1,12 +1,12 @@
 # Error Handling in RPC Pattern
 
-This document describes how errors are propagated across service boundaries in the Wave RPC pattern.
+This document describes how errors are propagated across service boundaries in the Mojkit RPC pattern.
 
 ## Overview
 
-The Wave bus implements a two-layer error handling approach:
+The Mojkit bus implements a two-layer error handling approach:
 
-1. **Transport Layer** (`RabbitMQWaveTransport`): Serializes exceptions into CloudEvent-compatible wire format
+1. **Transport Layer** (`RabbitMQMojkitTransport`): Serializes exceptions into CloudEvent-compatible wire format
 2. **Core Layer** (`core/bus/listeners`): Transforms domain errors into serializable format with business context
 
 This design ensures:
@@ -30,7 +30,7 @@ This design ensures:
 │  └─> Adds domain context (namespace, command, userId)      │
 │  └─> Re-throws SerializableError                           │
 │                                                             │
-│  Transport Layer (RabbitMQWaveTransport)                   │
+│  Transport Layer (RabbitMQMojkitTransport)                   │
 │  └─> Catches error                                          │
 │  └─> Serializes to wire format:                            │
 │      {                                                      │
@@ -53,7 +53,7 @@ This design ensures:
 │ Service B (Caller)                                          │
 ├─────────────────────────────────────────────────────────────┤
 │                                                             │
-│  Transport Layer (RabbitMQWaveTransport)                   │
+│  Transport Layer (RabbitMQMojkitTransport)                   │
 │  └─> Receives error response                               │
 │  └─> Detects error field in response                       │
 │  └─> Throws RemoteServiceError with error data             │
@@ -114,7 +114,7 @@ try {
 Errors are serialized into the following structure:
 
 ```typescript
-interface WaveErrorResponse {
+interface MojkitErrorResponse {
   type: string;           // Error class name (e.g., 'ValidationError')
   message: string;        // Human-readable error message
   code?: string;          // Machine-readable error code (e.g., 'VALIDATION_ERROR')

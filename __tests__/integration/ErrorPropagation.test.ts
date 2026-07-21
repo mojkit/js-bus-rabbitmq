@@ -1,12 +1,12 @@
 import { test, expect, describe, beforeAll, afterAll } from 'bun:test';
-import { RabbitMQWaveTransport } from '../../src/RabbitMQWaveTransport';
-import type { WaveCommandMessage, WaveQueryMessage } from '../../src/WaveTransport';
+import { RabbitMQMojkitTransport } from '../../src/RabbitMQMojkitTransport';
+import type { MojkitCommandMessage, MojkitQueryMessage } from '../../src/MojkitTransport';
 
 describe('Error Propagation - RPC Pattern', () => {
-  let transport: RabbitMQWaveTransport;
+  let transport: RabbitMQMojkitTransport;
 
   beforeAll(async () => {
-    transport = new RabbitMQWaveTransport({
+    transport = new RabbitMQMojkitTransport({
       url: process.env.RABBITMQ_URL ?? 'amqp://guest:guest@localhost:5672',
       prefetchCount: 2,
     });
@@ -35,7 +35,7 @@ describe('Error Propagation - RPC Pattern', () => {
     );
 
     // Send command and expect error to be thrown
-    const command: WaveCommandMessage = {
+    const command: MojkitCommandMessage = {
       kind: 'command',
       namespace,
       name: commandName,
@@ -73,7 +73,7 @@ describe('Error Propagation - RPC Pattern', () => {
     );
 
     // Send query and expect error to be thrown
-    const query: WaveQueryMessage = {
+    const query: MojkitQueryMessage = {
       kind: 'query',
       namespace,
       name: queryName,
@@ -107,7 +107,7 @@ describe('Error Propagation - RPC Pattern', () => {
     );
 
     // Send command and expect success
-    const command: WaveCommandMessage = {
+    const command: MojkitCommandMessage = {
       kind: 'command',
       namespace,
       name: commandName,
@@ -135,7 +135,7 @@ describe('Error Propagation - RPC Pattern', () => {
       { autoAck: false }
     );
 
-    const command: WaveCommandMessage = {
+    const command: MojkitCommandMessage = {
       kind: 'command',
       namespace,
       name: commandName,

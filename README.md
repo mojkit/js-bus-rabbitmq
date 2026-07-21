@@ -1,6 +1,6 @@
 # @mojkit/bus-rabbitmq
 
-A lightweight, TypeScript-first distributed messaging bus built on top of RabbitMQ, implementing the CloudEvent specification and Wave transport pattern for microservices communication.
+A lightweight, TypeScript-first distributed messaging bus built on top of RabbitMQ, implementing the CloudEvent specification and Mojkit transport pattern for microservices communication.
 
 ## Overview
 
@@ -20,7 +20,7 @@ The package integrates with OpenTelemetry for distributed tracing, follows Cloud
 - 🔄 **Retry & DLQ** - Configurable retry policies with dead-letter queue support
 - ⚡ **RPC-style commands** - Request-response pattern with configurable timeouts
 - 🎯 **Message acknowledgment** - Manual or automatic ACK/NACK control
-- 🔌 **Wave transport pattern** - Decoupled service communication
+- 🔌 **Mojkit transport pattern** - Decoupled service communication
 
 ## Installation
 
@@ -321,9 +321,9 @@ process.on('SIGINT', async () => {
 ### Custom Tracer, Logger, and Propagator
 
 ```typescript
-import createBus, { WaveTracer, WaveLogger, WavePropagator } from '@mojkit/bus-rabbitmq';
+import createBus, { MojkitTracer, MojkitLogger, MojkitPropagator } from '@mojkit/bus-rabbitmq';
 
-class CustomLogger implements WaveLogger {
+class CustomLogger implements MojkitLogger {
   info(key: string, data: any) {
     console.log(`[INFO] ${key}:`, data);
   }
@@ -333,7 +333,7 @@ class CustomLogger implements WaveLogger {
   }
 }
 
-class CustomTracer implements WaveTracer {
+class CustomTracer implements MojkitTracer {
   trace(name: string, fn: () => Promise<any>) {
     console.log(`[TRACE] Starting: ${name}`);
     return fn().finally(() => console.log(`[TRACE] Finished: ${name}`));
@@ -360,12 +360,12 @@ const bus = createBus({
 
 ## Message Types Reference
 
-### WaveBaseMessage
+### MojkitBaseMessage
 
 All message types share these common fields:
 
 ```typescript
-interface WaveBaseMessage<TPayload = unknown, TContext = unknown> {
+interface MojkitBaseMessage<TPayload = unknown, TContext = unknown> {
   namespace: string;      // Bounded context, e.g., "Billing"
   name: string;           // Logical name, e.g., "CreateInvoice"
   payload: TPayload;      // Business data
@@ -376,7 +376,7 @@ interface WaveBaseMessage<TPayload = unknown, TContext = unknown> {
 ### Event Message
 
 ```typescript
-interface WaveEventMessage<TPayload> {
+interface MojkitEventMessage<TPayload> {
   kind: 'event';
   namespace: string;
   name: string;
@@ -388,7 +388,7 @@ interface WaveEventMessage<TPayload> {
 ### Command Message
 
 ```typescript
-interface WaveCommandMessage<TPayload, TResponse, TContext> {
+interface MojkitCommandMessage<TPayload, TResponse, TContext> {
   kind: 'command';
   namespace: string;
   name: string;
@@ -401,7 +401,7 @@ interface WaveCommandMessage<TPayload, TResponse, TContext> {
 ### Query Message
 
 ```typescript
-interface WaveQueryMessage<TPayload, TResponse, TContext> {
+interface MojkitQueryMessage<TPayload, TResponse, TContext> {
   kind: 'query';
   namespace: string;
   name: string;
@@ -461,12 +461,12 @@ This project is proprietary and confidential.
 For issues and questions, please open an issue on the repository.
 ## Context Structure
 
-Wave messages support a structured context system for DDD aggregate tracking and cross-cutting concerns.
+Mojkit messages support a structured context system for DDD aggregate tracking and cross-cutting concerns.
 
 ### Base Context Fields
 
 ```typescript
-interface WaveBaseContext {
+interface MojkitBaseContext {
   // DDD Aggregate Tracking
   aggregateId?: string;           // ID of the aggregate (e.g., "invoice-123")
   aggregateType?: string;         // Type of aggregate (e.g., "Invoice")

@@ -1,8 +1,8 @@
-# CLAUDE.md - RabbitMQ Bus Package for Wave Framework
+# RabbitMQ Bus Package for Mojkit Framework
 
 ## Project Overview
 
-This is the RabbitMQ driver package for the **Wave** framework's bus system. Wave is a large-scale microservice framework built on **DDD** (Domain-Driven Design) and **CQRS** (Command-Query Responsibility Segregation) principles. Each service in the Wave ecosystem connects to other services via this RabbitMQ-based bus.
+This is the RabbitMQ driver package for the **Mojkit** framework's bus system. Mojkit is a large-scale microservice framework built on **DDD** (Domain-Driven Design) and **CQRS** (Command-Query Responsibility Segregation) principles. Each service in the Mojkit ecosystem connects to other services via this RabbitMQ-based bus.
 
 **Package:** `@mojkit/bus-rabbitmq`  
 **Language:** TypeScript  
@@ -12,7 +12,7 @@ This is the RabbitMQ driver package for the **Wave** framework's bus system. Wav
 
 ### Core Concepts
 
-1. **Wave Transport Pattern**: A transport abstraction layer that provides a consistent interface for message sending and receiving, decoupled from the underlying messaging infrastructure.
+1. **Mojkit Transport Pattern**: A transport abstraction layer that provides a consistent interface for message sending and receiving, decoupled from the underlying messaging infrastructure.
 
 2. **Message Types**:
    - **Events**: Fire-and-forget notifications (e.g., `userRegistered`)
@@ -33,10 +33,10 @@ This is the RabbitMQ driver package for the **Wave** framework's bus system. Wav
 ```
 src/
 ├── index.ts                    # Main export - createBus factory function
-├── WaveTransport.ts            # Core transport interface definition
+├── MojkitTransport.ts            # Core transport interface definition
 ├── RabbitMQBase.ts             # Base class for RabbitMQ connection management
-├── RabbitMQWaveTransport.ts    # Main implementation of WaveTransport using RabbitMQ
-├── Logging.ts                  # Wave logging abstraction interface
+├── RabbitMQMojkitTransport.ts    # Main implementation of MojkitTransport using RabbitMQ
+├── Logging.ts                  # Mojkit logging abstraction interface
 ├── Propagation.ts              # Trace context propagation abstraction
 └── Tracing.ts                  # OpenTelemetry tracing abstraction
 ```
@@ -49,36 +49,36 @@ src/
 
 ## Core Interfaces
 
-### WaveTransport
+### MojkitTransport
 The main interface that all bus implementations must follow:
 
 ```typescript
-interface WaveTransport {
-  sendEvent<TPayload>(message: WaveEventMessage<TPayload>): Promise<void>;
+interface MojkitTransport {
+  sendEvent<TPayload>(message: MojkitEventMessage<TPayload>): Promise<void>;
   sendCommand<TPayload, TResponse>(
-    message: WaveCommandMessage<TPayload, TResponse>,
-    options?: WaveSendOptions
+    message: MojkitCommandMessage<TPayload, TResponse>,
+    options?: MojkitSendOptions
   ): Promise<TResponse | void>;
   sendQuery<TPayload, TResponse>(
-    message: WaveQueryMessage<TPayload, TResponse>,
-    options?: WaveSendOptions
+    message: MojkitQueryMessage<TPayload, TResponse>,
+    options?: MojkitSendOptions
   ): Promise<TResponse>;
   addEventListener<TPayload>(
     namespace: string,
     name: string,
-    handler: WaveHandler<WaveEventMessage<TPayload>>,
+    handler: MojkitHandler<MojkitEventMessage<TPayload>>,
     options?: ListenerOptions
   ): Promise<Unsubscribe>;
   addCommandListener<TPayload, TResponse>(
     namespace: string,
     name: string,
-    handler: WaveHandler<WaveCommandMessage<TPayload, TResponse>>,
+    handler: MojkitHandler<MojkitCommandMessage<TPayload, TResponse>>,
     options?: ListenerOptions
   ): Promise<Unsubscribe>;
   addQueryListener<TPayload, TResponse>(
     namespace: string,
     name: string,
-    handler: WaveHandler<WaveQueryMessage<TPayload, TResponse>>,
+    handler: MojkitHandler<MojkitQueryMessage<TPayload, TResponse>>,
     options?: ListenerOptions
   ): Promise<Unsubscribe>;
   shutdown(): Promise<void>;
@@ -88,23 +88,23 @@ interface WaveTransport {
 ### Message Types
 
 ```typescript
-interface WaveBaseMessage<TPayload, TContext> {
+interface MojkitBaseMessage<TPayload, TContext> {
   namespace: string;      // Bounded context (e.g., "Billing", "UserManagement")
   name: string;           // Message name (e.g., "CreateInvoice")
   payload: TPayload;      // Business data
   context?: TContext;     // Metadata (user, correlation IDs, etc.)
 }
 
-interface WaveEventMessage<TPayload> extends WaveBaseMessage<TPayload> {
+interface MojkitEventMessage<TPayload> extends MojkitBaseMessage<TPayload> {
   kind: 'event';
 }
 
-interface WaveCommandMessage<TPayload, TResponse> extends WaveBaseMessage<TPayload> {
+interface MojkitCommandMessage<TPayload, TResponse> extends MojkitBaseMessage<TPayload> {
   kind: 'command';
   awaitResponse?: boolean;  // Enable RPC-style response
 }
 
-interface WaveQueryMessage<TPayload, TResponse> extends WaveBaseMessage<TPayload> {
+interface MojkitQueryMessage<TPayload, TResponse> extends MojkitBaseMessage<TPayload> {
   kind: 'query';
 }
 ```
@@ -141,9 +141,9 @@ const bus = createBus({
 
 ```typescript
 import createBus, {
-  WaveTracer,
-  WaveLogger,
-  WavePropagator
+  MojkitTracer,
+  MojkitLogger,
+  MojkitPropagator
 } from '@mojkit/bus-rabbitmq';
 
 const bus = createBus(
@@ -378,7 +378,7 @@ await bus.addEventListener('Notifications', 'EmailSent', async (event, context) 
 ### Custom Logger
 
 ```typescript
-class CustomLogger implements WaveLogger {
+class CustomLogger implements MojkitLogger {
   info(message: string, meta?: Record<string, unknown>) {
     console.log(`[INFO] ${message}:`, meta);
   }
@@ -392,7 +392,7 @@ class CustomLogger implements WaveLogger {
 ### Distributed Tracing
 
 ```typescript
-class CustomTracer implements WaveTracer {
+class CustomTracer implements MojkitTracer {
   async startActiveSpan<T>(name: string, fn: () => Promise<T>): Promise<T> {
     const span = tracer.startSpan(name);
     try {
@@ -418,10 +418,10 @@ class CustomTracer implements WaveTracer {
 
 ## Related Packages
 
-This is part of the Wave framework ecosystem:
-- **Wave core framework**: DDD/CQRS microservice framework
+This is part of the Mojkit framework ecosystem:
+- **Mojkit core framework**: DDD/CQRS microservice framework
 - **Other bus drivers**: Additional transport implementations may exist
-- **Wave packages**: Core framework packages that provide logging, tracing, and propagator implementations
+- **Mojkit packages**: Core framework packages that provide logging, tracing, and propagator implementations
 
 ## Troubleshooting
 
@@ -443,7 +443,7 @@ This is part of the Wave framework ecosystem:
 ## Contributing
 
 When adding new features:
-1. Follow existing patterns in `RabbitMQWaveTransport.ts`
+1. Follow existing patterns in `RabbitMQMojkitTransport.ts`
 2. Add comprehensive tests in `__tests__/`
 3. Update documentation as needed
 4. Ensure backward compatibility

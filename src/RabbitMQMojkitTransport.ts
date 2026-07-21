@@ -1,12 +1,12 @@
 import { randomUUID } from 'crypto';
 import { RabbitMQBase, type RabbitMQConfig } from './RabbitMQBase';
 import { buildCloudEvent } from './CloudEvent';
-import type { WaveLogger } from './Logging';
-import { NoopWaveLogger } from './Logging';
-import type { WavePropagator } from './Propagation';
-import { NoopWavePropagator } from './Propagation';
-import type { WaveTracer } from './Tracing';
-import { NoopWaveTracer } from './Tracing';
+import type { MojkitLogger } from './Logging';
+import { NoopMojkitLogger } from './Logging';
+import type { MojkitPropagator } from './Propagation';
+import { NoopMojkitPropagator } from './Propagation';
+import type { MojkitTracer } from './Tracing';
+import { NoopMojkitTracer } from './Tracing';
 import {
   type AsyncMessage,
   type Consumer,
@@ -24,17 +24,17 @@ import type {
   ExecutionContext,
   ListenerOptions,
   Unsubscribe,
-  WaveCommandMessage,
-  WaveEventMessage,
-  WaveMessageKind,
-  WaveQueryMessage,
-  WaveTransport,
-  WaveErrorResponse,
+  MojkitCommandMessage,
+  MojkitEventMessage,
+  MojkitMessageKind,
+  MojkitQueryMessage,
+  MojkitTransport,
+  MojkitErrorResponse,
   RPCResponse,
-} from './WaveTransport';
+} from './MojkitTransport';
 
 /**
- * A RabbitMQ-backed implementation of the Wave transport interface.
+ * A RabbitMQ-backed implementation of the Mojkit transport interface.
  *
  * This class provides a complete message bus implementation using RabbitMQ as the
  * underlying broker. It supports three message patterns:
@@ -43,7 +43,7 @@ import type {
  * - **Queries**: Synchronous data retrieval operations.
  *
  * Messages are serialized as CloudEvents v1.0 and support distributed tracing
- * through the {@link WaveTracer} and {@link WavePropagator} interfaces.
+ * through the {@link MojkitTracer} and {@link MojkitPropagator} interfaces.
  *
  * @example
  * ```typescript
@@ -87,9 +87,9 @@ import type {
  * });
  * ```
  */
-export class RabbitMQWaveTransport
+export class RabbitMQMojkitTransport
   extends RabbitMQBase
-  implements WaveTransport
+  implements MojkitTransport
 {
   /**
    * A Map of event publishers, keyed by namespace/exchange name.
@@ -152,7 +152,7 @@ export class RabbitMQWaveTransport
   private readonly queryClient: Map<string, RPCClient> = new Map();
 
   /**
-   * The WaveTracer instance used for distributed tracing.
+   * The MojkitTracer instance used for distributed tracing.
    *
    * @description
    * This tracer creates and manages trace contexts for distributed tracing across
@@ -164,10 +164,10 @@ export class RabbitMQWaveTransport
    * the operation. This span includes context that can be propagated to downstream
    * services, enabling end-to-end observability and performance monitoring.
    */
-  private readonly tracer: WaveTracer;
+  private readonly tracer: MojkitTracer;
 
   /**
-   * The WavePropagator instance used for propagating distributed tracing context.
+   * The MojkitPropagator instance used for propagating distributed tracing context.
    *
    * @description
    * This propagator injects trace context into outgoing messages (headers/extensions)
@@ -179,7 +179,7 @@ export class RabbitMQWaveTransport
    * the CloudEvent extensions. When a service receives this command, it extracts
    * the context and creates a child span, maintaining the trace chain.
    */
-  private readonly propagator: WavePropagator;
+  private readonly propagator: MojkitPropagator;
 
   /**
    * A Map of event listeners, keyed by routing key/subscription ID.
@@ -283,7 +283,7 @@ export class RabbitMQWaveTransport
   private readonly queryReplyQueues = new Map<string, string>();
 
   /**
-   * Creates a new RabbitMQWaveTransport instance.
+   * Creates a new RabbitMQMojkitTransport instance.
    *
    * @param config - RabbitMQ connection configuration.
    * @param tracer - Distributed tracing implementation. Defaults to no-op.
@@ -292,9 +292,9 @@ export class RabbitMQWaveTransport
    */
   constructor(
     config: RabbitMQConfig,
-    tracer: WaveTracer = new NoopWaveTracer(),
-    logger: WaveLogger = new NoopWaveLogger(),
-    propagator: WavePropagator = new NoopWavePropagator()
+    tracer: MojkitTracer = new NoopMojkitTracer(),
+    logger: MojkitLogger = new NoopMojkitLogger(),
+    propagator: MojkitPropagator = new NoopMojkitPropagator()
   ) {
     super(config, logger);
     this.tracer = tracer;
@@ -388,7 +388,7 @@ export class RabbitMQWaveTransport
   private async registerClient(
     listenerMap: Map<string, RPCClient>,
     exchange: string,
-    kind: WaveMessageKind,
+    kind: MojkitMessageKind,
     options?: RPCProps
   ): Promise<RPCClient> {
     if (listenerMap.has(exchange)) {
@@ -438,7 +438,7 @@ export class RabbitMQWaveTransport
    * ```
    */
   public async sendEvent<TPayload = unknown>(
-    message: WaveEventMessage<TPayload>
+    message: MojkitEventMessage<TPayload>
   ): Promise<void> {
     return this.tracer.startActiveSpan('mojkit.sendEvent', async () => {
       await this.ensureConnected();
@@ -480,7 +480,7 @@ export class RabbitMQWaveTransport
    */
   private checkAndThrowRemoteError(response: any): void {
     if (response?.error) {
-      const errorData: WaveErrorResponse = response.error;
+      const errorData: MojkitErrorResponse = response.error;
       const error = new Error(errorData.message);
       error.name = 'RemoteServiceError';
       (error as any).type = errorData.type;
@@ -530,7 +530,7 @@ export class RabbitMQWaveTransport
    * ```
    */
   public async sendCommand<TPayload = unknown, TResponse = unknown>(
-    message: WaveCommandMessage<TPayload, TResponse>
+    message: MojkitCommandMessage<TPayload, TResponse>
   ): Promise<TResponse | void> {
     return this.tracer.startActiveSpan('mojkit.sendCommand', async () => {
       await this.ensureConnected();
@@ -635,7 +635,7 @@ export class RabbitMQWaveTransport
    * ```
    */
   public async sendQuery<TPayload = unknown, TResponse = unknown>(
-    message: WaveQueryMessage<TPayload, TResponse>
+    message: MojkitQueryMessage<TPayload, TResponse>
   ): Promise<TResponse> {
     return this.tracer.startActiveSpan('mojkit.sendQuery', async () => {
       await this.ensureConnected();
@@ -855,7 +855,7 @@ export class RabbitMQWaveTransport
   private async registerPublisher(
     listenerMap: Map<string, Publisher>,
     exchange: string,
-    kind: WaveMessageKind,
+    kind: MojkitMessageKind,
     options?: PublisherProps
   ): Promise<Publisher> {
     // If already registered, remove the old one
@@ -999,7 +999,7 @@ export class RabbitMQWaveTransport
   private getConsumerHandler(
     namespace: string,
     name: string,
-    kind: WaveMessageKind,
+    kind: MojkitMessageKind,
     handler: BaseMessageHandler,
     options: ListenerOptions = {}
   ): ConsumerHandler {
@@ -1120,7 +1120,7 @@ export class RabbitMQWaveTransport
    * @internal
    */
   private getQueueName(
-    kind: WaveMessageKind,
+    kind: MojkitMessageKind,
     namespace: string,
     name: string
   ): string {
@@ -1138,7 +1138,7 @@ export class RabbitMQWaveTransport
    * @returns The reply queue name.
    * @internal
    */
-  private getReplyQueueName(exchange: string, kind: WaveMessageKind): string {
+  private getReplyQueueName(exchange: string, kind: MojkitMessageKind): string {
     return `${exchange}.${kind}-response`;
   }
 

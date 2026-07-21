@@ -1,8 +1,8 @@
-# Wave RabbitMQ Framework - Analysis & Enhancement Recommendations
+# Mojkit RabbitMQ Framework - Analysis & Enhancement Recommendations
 
 ## Executive Summary
 
-Your Wave framework demonstrates a **solid architectural foundation** for enterprise-grade microservices communication.
+Your Mojkit framework demonstrates a **solid architectural foundation** for enterprise-grade microservices communication.
 The design shows good understanding of CQRS, event-driven architecture, and cloud-native patterns.
 Below is a comprehensive analysis with prioritized recommendations.
 
@@ -11,9 +11,9 @@ Below is a comprehensive analysis with prioritized recommendations.
 ## ✅ Strengths
 
 ### 1. **Clean Abstraction Layers**
-- Clear separation between `WaveTransport` (interface), `RabbitMQWaveTransport` (implementation), and `RabbitMQBase` (infrastructure)
+- Clear separation between `MojkitTransport` (interface), `RabbitMQMojkitTransport` (implementation), and `RabbitMQBase` (infrastructure)
 - Well-designed abstraction for Logging, Propagation, and Tracing - allows swappable implementations
-- No vendor lock-in at the Wave protocol level
+- No vendor lock-in at the Mojkit protocol level
 
 ### 2. **CloudEvents Adoption**
 - Choosing CloudEvents v1.0 is excellent for interoperability and standardization
@@ -26,8 +26,8 @@ Below is a comprehensive analysis with prioritized recommendations.
 - Message context isolation through CloudEvents
 
 ### 4. **Telemetry-Ready Design**
-- OpenTelemetry hooks through `WaveTracer` interface
-- Trace propagation abstraction with `WavePropagator`
+- OpenTelemetry hooks through `MojkitTracer` interface
+- Trace propagation abstraction with `MojkitPropagator`
 - Non-invasive instrumentation points
 
 ---
@@ -43,29 +43,29 @@ Below is a comprehensive analysis with prioritized recommendations.
 
 **Recommendation**:
 ```typescript
-// Add to WaveTransport interface
-interface WaveTransport {
+// Add to MojkitTransport interface
+interface MojkitTransport {
   // Existing...
   
   // New: Listener registration
   addCommandListener<TPayload, TResponse>(
     namespace: string,
     name: string,
-    handler: (message: WaveCommandMessage<TPayload>, context: ExecutionContext) => Promise<TResponse | void>,
+    handler: (message: MojkitCommandMessage<TPayload>, context: ExecutionContext) => Promise<TResponse | void>,
     options?: ListenerOptions
   ): Promise<() => Promise<void>>; // Returns cancel function
 
   addEventListener<TPayload>(
     namespace: string,
     name: string,
-    handler: (message: WaveEventMessage<TPayload>, context: ExecutionContext) => Promise<void>,
+    handler: (message: MojkitEventMessage<TPayload>, context: ExecutionContext) => Promise<void>,
     options?: ListenerOptions
   ): Promise<() => Promise<void>>;
 
   addQueryListener<TPayload, TResponse>(
     namespace: string,
     name: string,
-    handler: (message: WaveQueryMessage<TPayload>, context: ExecutionContext) => Promise<TResponse>,
+    handler: (message: MojkitQueryMessage<TPayload>, context: ExecutionContext) => Promise<TResponse>,
     options?: ListenerOptions
   ): Promise<() => Promise<void>>;
 }
@@ -77,8 +77,8 @@ interface WaveTransport {
 **Current Code**:
 ```typescript
 public async sendCommand<TPayload, TResponse>(
-  message: WaveCommandMessage<TPayload, TResponse>,
-  _options?: WaveSendOptions,
+  message: MojkitCommandMessage<TPayload, TResponse>,
+  _options?: MojkitSendOptions,
 ): Promise<TResponse | void> {
   // ... setup ...
   await this.commandPublisher!.send(...);
@@ -96,12 +96,12 @@ public async sendCommand<TPayload, TResponse>(
 
 **Recommendation**:
 ```typescript
-interface WaveCommandResponse<TResponse> {
+interface MojkitCommandResponse<TResponse> {
   success: true;
   data: TResponse;
 }
 
-interface WaveCommandError {
+interface MojkitCommandError {
   success: false;
   error: {
     code: string;
@@ -110,7 +110,7 @@ interface WaveCommandError {
   };
 }
 
-type CommandResult<TResponse> = WaveCommandResponse<TResponse> | WaveCommandError;
+type CommandResult<TResponse> = MojkitCommandResponse<TResponse> | MojkitCommandError;
 ```
 
 ---
@@ -248,7 +248,7 @@ interface ExecutionContext {
 @CommandHandler('Billing', 'CreateInvoice')
 class CreateInvoiceHandler {
   async handle(
-    cmd: WaveCommandMessage<CreateInvoicePayload>
+    cmd: MojkitCommandMessage<CreateInvoicePayload>
   ): Promise<InvoiceCreatedEvent> {
     // Handler implementation
   }
@@ -279,17 +279,17 @@ class CreateInvoiceHandler {
 
 ### 5.1 **TypeScript Strictness**
 - Enable `strict: true` if not already
-- Fix `@typescript-eslint/no-unused-vars` false positive in `NoopWaveTracer`
+- Fix `@typescript-eslint/no-unused-vars` false positive in `NoopMojkitTracer`
 - Add proper error types instead of generic `Error`
 
 ### 5.2 **Error Handling**
 - Create custom error hierarchy:
   ```typescript
-  class WaveTransportError extends Error {
+  class MojkitTransportError extends Error {
     constructor(public code: string, message: string) { ... }
   }
-  class CommandTimeoutError extends WaveTransportError { ... }
-  class ConnectionError extends WaveTransportError { ... }
+  class CommandTimeoutError extends MojkitTransportError { ... }
+  class ConnectionError extends MojkitTransportError { ... }
   ```
 
 ### 5.3 **Resource Cleanup**
@@ -309,11 +309,11 @@ class CreateInvoiceHandler {
 ```
 src/
   index.ts                    // Current
-  WaveTransport.ts            // Current
+  MojkitTransport.ts            // Current
   
   transport/
-    WaveTransport.ts          // Move interface + types
-    RabbitMQWaveTransport.ts  // Current
+    MojkitTransport.ts          // Move interface + types
+    RabbitMQMojkitTransport.ts  // Current
     RabbitMQBase.ts           // Current
     
   core/
@@ -334,7 +334,7 @@ src/
     Metrics.ts                // New: Metrics collection
     
   errors/
-    WaveError.ts              // New: Error hierarchy
+    MojkitError.ts              // New: Error hierarchy
     
   utils/
     RetryPolicy.ts            // New: Retry logic
@@ -397,8 +397,8 @@ interface ListenerHandler<T> {
 
 // 2. Add proper command response handling
 async sendCommand<TPayload, TResponse>(
-  message: WaveCommandMessage<TPayload, TResponse>,
-  options?: WaveSendOptions,
+  message: MojkitCommandMessage<TPayload, TResponse>,
+  options?: MojkitSendOptions,
 ): Promise<TResponse> {
   // Implement correlation ID + reply queue pattern
 }
@@ -413,7 +413,7 @@ async init(): Promise<void> {
 
 ## Conclusion
 
-Your Wave framework has **excellent conceptual foundations**. The main gap is **lack of message consumption/handler registration** - which is essential for a message broker framework.
+Your Mojkit framework has **excellent conceptual foundations**. The main gap is **lack of message consumption/handler registration** - which is essential for a message broker framework.
 
 **Next steps**:
 1. Implement listener registration (blocking issue)

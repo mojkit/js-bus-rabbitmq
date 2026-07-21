@@ -1,10 +1,10 @@
 // src/CloudEvent.ts
 // Minimal CloudEvents v1.0 type and helpers.
 // In this step we only define the shape and a helper to build
-// CloudEvents from Wave messages.
+// CloudEvents from Mojkit messages.
 
 import { randomUUID } from 'node:crypto';
-import type { WaveBaseContext } from './WaveTransport';
+import type { MojkitBaseContext } from './MojkitTransport';
 
 export type CloudEventSpecVersion = '1.0';
 
@@ -26,7 +26,7 @@ export interface CloudEventV1<
   dataschema?: string;
   data?: TData;
   /**
-   * Extension attributes – this is where we will place Wave context
+   * Extension attributes – this is where we will place Mojkit context
    * (correlation IDs, tenant, user, trace IDs, etc.).
    */
   extensions?: TExtensions;
@@ -34,7 +34,7 @@ export interface CloudEventV1<
 
 export interface CloudEventBuildOptions {
   /**
-   * CloudEvents "source". For Wave this is typically the bounded context
+   * CloudEvents "source". For Mojkit this is typically the bounded context
    * or service name, e.g. "mojkit://billing/Invoice".
    */
   source: string;
@@ -52,7 +52,7 @@ export interface CloudEventBuildOptions {
 }
 
 /**
- * Build a CloudEvent from a Wave message-like object.
+ * Build a CloudEvent from a Mojkit message-like object.
  * For now we keep this generic; specific mapping for commands/events/queries
  * will be added in later steps.
  *
@@ -62,7 +62,7 @@ export interface CloudEventBuildOptions {
  */
 export function buildCloudEvent<
   TPayload = unknown,
-  TContext extends WaveBaseContext = WaveBaseContext,
+  TContext extends MojkitBaseContext = MojkitBaseContext,
 >(
   kind: 'command' | 'event' | 'query',
   message: {

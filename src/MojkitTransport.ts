@@ -1,7 +1,7 @@
 /**
- * @file WaveTransport.ts - Wave-level transport abstraction on top of RabbitMQ.
+ * @file MojkitTransport.ts - Mojkit-level transport abstraction on top of RabbitMQ.
  *
- * This module defines the core message types, interfaces, and contracts for the Wave bus
+ * This module defines the core message types, interfaces, and contracts for the Mojkit bus
  * pattern. It supports three message kinds: commands (request/response), events
  * (fire-and-forget), and queries (synchronous data retrieval).
  *
@@ -9,7 +9,7 @@
  * and OpenTelemetry concerns; those are layered on top in other modules.
  */
 
-export type WaveMessageKind = 'command' | 'event' | 'query';
+export type MojkitMessageKind = 'command' | 'event' | 'query';
 
 /**
  * Base message structure shared by commands, events, and queries.
@@ -17,7 +17,7 @@ export type WaveMessageKind = 'command' | 'event' | 'query';
  * @template TPayload - The type of the business payload carried in the message.
  * @template TContext - Out-of-band metadata such as user, tenant, or correlation IDs.
  */
-export interface WaveBaseMessage<
+export interface MojkitBaseMessage<
   TPayload = unknown,
   TContext extends Record<string, any> = Record<string, any>,
 > {
@@ -48,12 +48,12 @@ export interface WaveBaseMessage<
 }
 
 /**
- * Base context structure for all Wave messages.
+ * Base context structure for all Mojkit messages.
  * Contains DDD aggregate tracking and standard cross-cutting concerns.
  */
-export interface WaveBaseContext {
+export interface MojkitBaseContext {
   /** ID of the aggregate this message relates to (e.g., "user-123", "order-456") */
-  aggregateId?: string;
+  aggregateId?: string | number;
 
   /** List of event names the sender is interested in (for sender's internal use) */
   events?: string[];
@@ -81,12 +81,12 @@ export interface WaveBaseContext {
  * @template TResponse - The expected response type (typing only; not serialized).
  * @template TContext - Out-of-band metadata.
  */
-export interface WaveCommandMessage<
+export interface MojkitCommandMessage<
   TPayload = unknown,
   // @ts-expect-error - TResponse is used for method signatures, not in message structure
   TResponse = unknown,
-  TContext extends WaveBaseContext = WaveBaseContext,
-> extends WaveBaseMessage<TPayload, TContext> {
+  TContext extends MojkitBaseContext = MojkitBaseContext,
+> extends MojkitBaseMessage<TPayload, TContext> {
   kind: 'command';
 
   /**
@@ -99,7 +99,7 @@ export interface WaveCommandMessage<
 /**
  * Command-specific context extensions.
  */
-export interface WaveCommandContext extends WaveBaseContext {
+export interface MojkitCommandContext extends MojkitBaseContext {
   /** Internal: reply queue for RPC responses */
   replyQueue?: string;
 
@@ -123,17 +123,17 @@ export interface WaveCommandContext extends WaveBaseContext {
  * @template TPayload - The type of the event payload.
  * @template TContext - Out-of-band metadata.
  */
-export interface WaveEventMessage<
+export interface MojkitEventMessage<
   TPayload = unknown,
-  TContext extends WaveBaseContext = WaveBaseContext,
-> extends WaveBaseMessage<TPayload, TContext> {
+  TContext extends MojkitBaseContext = MojkitBaseContext,
+> extends MojkitBaseMessage<TPayload, TContext> {
   kind: 'event';
 }
 
 /**
  * Event-specific context extensions.
  */
-export interface WaveEventContext extends WaveBaseContext {
+export interface MojkitEventContext extends MojkitBaseContext {
   /** Event schema version for evolution tracking */
   eventVersion?: string;
 
@@ -150,12 +150,12 @@ export interface WaveEventContext extends WaveBaseContext {
  * @template TResponse - The expected response type (typing only; not serialized).
  * @template TContext - Out-of-band metadata.
  */
-export interface WaveQueryMessage<
+export interface MojkitQueryMessage<
   TPayload = unknown,
   // @ts-expect-error - TResponse is used for method signatures, not in message structure
   TResponse = unknown,
-  TContext extends WaveBaseContext = WaveBaseContext,
-> extends WaveBaseMessage<TPayload, TContext> {
+  TContext extends MojkitBaseContext = MojkitBaseContext,
+> extends MojkitBaseMessage<TPayload, TContext> {
   kind: 'query';
 
   // TResponse exists for typing only; it is not serialized.
@@ -164,7 +164,7 @@ export interface WaveQueryMessage<
 /**
  * Query-specific context extensions.
  */
-export interface WaveQueryContext extends WaveBaseContext {
+export interface MojkitQueryContext extends MojkitBaseContext {
   /** Chained methods to execute after the main query handler */
   methods?: Array<{ method: string; args?: any[] }>;
 
@@ -191,7 +191,7 @@ export interface WaveQueryContext extends WaveBaseContext {
  * }
  * ```
  */
-export interface WaveErrorResponse {
+export interface MojkitErrorResponse {
   type: string;
   message: string;
   code?: string;
@@ -224,7 +224,7 @@ export interface RPCResponse {
 /**
  * Options for controlling send behaviour.
  */
-export interface WaveSendOptions {
+export interface MojkitSendOptions {
   /**
    * Optional timeout (in milliseconds) for RPC-style calls
    * (commands with awaitResponse=true and queries).
@@ -281,10 +281,10 @@ export interface ExecutionContext {
  * Receives the typed message and execution context. The handler should return
  * a response when expected (for commands/queries) or void (for events).
  *
- * @template TMessage - The specific Wave message type this handler processes.
+ * @template TMessage - The specific Mojkit message type this handler processes.
  * @template TResponse - The return type of the handler.
  */
-export type WaveHandler<TMessage extends WaveBaseMessage, TResponse = void> = (
+export type MojkitHandler<TMessage extends MojkitBaseMessage, TResponse = void> = (
   message: TMessage,
   context: ExecutionContext
 ) => Promise<TResponse>;
@@ -306,7 +306,7 @@ export type BaseMessageHandler = (
 ) => Promise<object | void>;
 
 /**
- * The core Wave transport contract.
+ * The core Mojkit transport contract.
  *
  * Implementations provide sending (commands, events, queries) and listening
  * (command, event, query handlers) capabilities backed by RabbitMQ or another broker.
@@ -329,7 +329,7 @@ export type BaseMessageHandler = (
  * });
  * ```
  */
-export interface WaveTransport {
+export interface MojkitTransport {
   /**
    * Send a command through the underlying broker.
    *
@@ -362,8 +362,8 @@ export interface WaveTransport {
    * ```
    */
   sendCommand<TPayload = unknown, TResponse = unknown>(
-    message: WaveCommandMessage<TPayload, TResponse>,
-    options?: WaveSendOptions
+    message: MojkitCommandMessage<TPayload, TResponse>,
+    options?: MojkitSendOptions
   ): Promise<TResponse | void>;
 
   /**
@@ -399,7 +399,7 @@ export interface WaveTransport {
    * ```
    */
   sendEvent<TPayload = unknown>(
-    message: WaveEventMessage<TPayload>
+    message: MojkitEventMessage<TPayload>
   ): Promise<void>;
 
   /**
@@ -423,8 +423,8 @@ export interface WaveTransport {
    * ```
    */
   sendQuery<TPayload = unknown, TResponse = unknown>(
-    message: WaveQueryMessage<TPayload, TResponse>,
-    options?: WaveSendOptions
+    message: MojkitQueryMessage<TPayload, TResponse>,
+    options?: MojkitSendOptions
   ): Promise<TResponse>;
 
   /**

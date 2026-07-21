@@ -15,8 +15,8 @@ import type {
 } from 'rabbitmq-client';
 import { RabbitMQBase } from '../../src/RabbitMQBase';
 import type { RabbitMQConfig } from '../../src/RabbitMQBase';
-import type { WaveLogger } from '../../src/Logging';
-import { NoopWaveLogger } from '../../src/Logging';
+import type { MojkitLogger } from '../../src/Logging';
+import { NoopMojkitLogger } from '../../src/Logging';
 import {
   createMockLogger,
   createMockTracer,
@@ -35,7 +35,7 @@ class TestableRabbitMQBase extends RabbitMQBase {
 
   constructor(
     config: RabbitMQConfig,
-    logger: WaveLogger = new NoopWaveLogger()
+    logger: MojkitLogger = new NoopMojkitLogger()
   ) {
     super(config, logger);
   }
@@ -693,7 +693,7 @@ describe('RabbitMQBase - Logger Behavior', () => {
       url: 'amqp://localhost:5672',
     };
 
-    const logger = new NoopWaveLogger();
+    const logger = new NoopMojkitLogger();
     const base = new TestableRabbitMQBase(config, logger);
 
     // Should not throw with noop logger

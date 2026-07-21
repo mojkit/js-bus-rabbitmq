@@ -1,26 +1,26 @@
 import { test, expect, describe, beforeEach } from 'bun:test';
-import { RabbitMQWaveTransport } from '../../src/RabbitMQWaveTransport';
+import { RabbitMQMojkitTransport } from '../../src/RabbitMQMojkitTransport';
 import { createMockLogger } from '../mocks/mockLogger';
 import { createMockTracer } from '../mocks/mockTracer';
 import { createMockPropagator } from '../mocks/mockPropagator';
 import type {
-  WaveEventMessage,
-  WaveCommandMessage,
-  WaveQueryMessage,
-} from '../../src/WaveTransport';
+  MojkitEventMessage,
+  MojkitCommandMessage,
+  MojkitQueryMessage,
+} from '../../src/MojkitTransport';
 
-describe('RabbitMQWaveTransport - Core Functionality', () => {
+describe('RabbitMQMojkitTransport - Core Functionality', () => {
   test('transport initializes without connecting', () => {
-    const transport = new RabbitMQWaveTransport({ url: 'amqp://test:5672' });
+    const transport = new RabbitMQMojkitTransport({ url: 'amqp://test:5672' });
 
     expect(transport).toBeDefined();
-    expect(transport).toBeInstanceOf(RabbitMQWaveTransport);
+    expect(transport).toBeInstanceOf(RabbitMQMojkitTransport);
     expect(transport.isConnected()).toBe(false);
   });
 
   test('custom logger is stored', () => {
     const logger = createMockLogger();
-    const transport = new RabbitMQWaveTransport(
+    const transport = new RabbitMQMojkitTransport(
       { url: 'amqp://test:5672' },
       createMockTracer(),
       logger,
@@ -32,7 +32,7 @@ describe('RabbitMQWaveTransport - Core Functionality', () => {
 
   test('custom tracer is stored', () => {
     const tracer = createMockTracer();
-    const transport = new RabbitMQWaveTransport(
+    const transport = new RabbitMQMojkitTransport(
       { url: 'amqp://test:5672' },
       tracer
     );
@@ -42,7 +42,7 @@ describe('RabbitMQWaveTransport - Core Functionality', () => {
 
   test('custom propagator is stored', () => {
     const propagator = createMockPropagator();
-    const transport = new RabbitMQWaveTransport(
+    const transport = new RabbitMQMojkitTransport(
       { url: 'amqp://test:5672' },
       createMockTracer(),
       createMockLogger(),
@@ -53,9 +53,9 @@ describe('RabbitMQWaveTransport - Core Functionality', () => {
   });
 });
 
-describe('RabbitMQWaveTransport - Event Operations', () => {
+describe('RabbitMQMojkitTransport - Event Operations', () => {
   test('event message can be constructed', () => {
-    const message: WaveEventMessage = {
+    const message: MojkitEventMessage = {
       kind: 'event',
       namespace: 'billing',
       name: 'invoiceCreated',
@@ -71,7 +71,7 @@ describe('RabbitMQWaveTransport - Event Operations', () => {
   });
 
   test('event without context is valid', () => {
-    const message: WaveEventMessage = {
+    const message: MojkitEventMessage = {
       kind: 'event',
       namespace: 'orders',
       name: 'orderCreated',
@@ -83,7 +83,7 @@ describe('RabbitMQWaveTransport - Event Operations', () => {
   });
 
   test('event payload can be any type', () => {
-    const message: WaveEventMessage<{ items: string[] }> = {
+    const message: MojkitEventMessage<{ items: string[] }> = {
       kind: 'event',
       namespace: 'inventory',
       name: 'stockUpdated',
@@ -94,9 +94,9 @@ describe('RabbitMQWaveTransport - Event Operations', () => {
   });
 });
 
-describe('RabbitMQWaveTransport - Command Operations', () => {
+describe('RabbitMQMojkitTransport - Command Operations', () => {
   test('fire-and-forget command can be constructed', () => {
-    const message: WaveCommandMessage = {
+    const message: MojkitCommandMessage = {
       kind: 'command',
       namespace: 'billing',
       name: 'processInvoice',
@@ -109,7 +109,7 @@ describe('RabbitMQWaveTransport - Command Operations', () => {
   });
 
   test('RPC command can be constructed', () => {
-    const message: WaveCommandMessage<{ data: string }, { result: string }> = {
+    const message: MojkitCommandMessage<{ data: string }, { result: string }> = {
       kind: 'command',
       namespace: 'queries',
       name: 'getUser',
@@ -124,7 +124,7 @@ describe('RabbitMQWaveTransport - Command Operations', () => {
   });
 
   test('command without awaitResponse is fire-and-forget', () => {
-    const message: WaveCommandMessage = {
+    const message: MojkitCommandMessage = {
       kind: 'command',
       namespace: 'auth',
       name: 'authenticate',
@@ -135,7 +135,7 @@ describe('RabbitMQWaveTransport - Command Operations', () => {
   });
 
   test('command payload supports complex types', () => {
-    const message: WaveCommandMessage<{
+    const message: MojkitCommandMessage<{
       user: { name: string; email: string };
     }> = {
       kind: 'command',
@@ -148,9 +148,9 @@ describe('RabbitMQWaveTransport - Command Operations', () => {
   });
 });
 
-describe('RabbitMQWaveTransport - Query Operations', () => {
+describe('RabbitMQMojkitTransport - Query Operations', () => {
   test('query message can be constructed', () => {
-    const message: WaveQueryMessage = {
+    const message: MojkitQueryMessage = {
       kind: 'query',
       namespace: 'catalog',
       name: 'getProducts',
@@ -163,7 +163,7 @@ describe('RabbitMQWaveTransport - Query Operations', () => {
   });
 
   test('query with response type', () => {
-    const message: WaveQueryMessage<
+    const message: MojkitQueryMessage<
       { filter: string },
       { products: string[] }
     > = {
@@ -177,7 +177,7 @@ describe('RabbitMQWaveTransport - Query Operations', () => {
   });
 
   test('query can have context', () => {
-    const message: WaveQueryMessage<{}, {}, { userId: string }> = {
+    const message: MojkitQueryMessage<{}, {}, { userId: string }> = {
       kind: 'query',
       namespace: 'users',
       name: 'getUser',
@@ -189,12 +189,12 @@ describe('RabbitMQWaveTransport - Query Operations', () => {
   });
 });
 
-describe('RabbitMQWaveTransport - Tracing Integration', () => {
+describe('RabbitMQMojkitTransport - Tracing Integration', () => {
   test('tracer is used when provided', () => {
     const tracer = createMockTracer();
     tracer.returnValue = undefined;
 
-    const transport = new RabbitMQWaveTransport(
+    const transport = new RabbitMQMojkitTransport(
       { url: 'amqp://test:5672' },
       tracer,
       createMockLogger(),
@@ -206,7 +206,7 @@ describe('RabbitMQWaveTransport - Tracing Integration', () => {
   });
 
   test('tracer is optional', () => {
-    const transport = new RabbitMQWaveTransport({ url: 'amqp://test:5672' });
+    const transport = new RabbitMQMojkitTransport({ url: 'amqp://test:5672' });
 
     expect(transport).toBeDefined();
   });
@@ -215,7 +215,7 @@ describe('RabbitMQWaveTransport - Tracing Integration', () => {
     const tracer = createMockTracer();
     tracer.returnValue = Promise.resolve(undefined);
 
-    const transport = new RabbitMQWaveTransport(
+    const transport = new RabbitMQMojkitTransport(
       { url: 'amqp://test:5672' },
       tracer
     );
@@ -224,12 +224,12 @@ describe('RabbitMQWaveTransport - Tracing Integration', () => {
   });
 });
 
-describe('RabbitMQWaveTransport - Propagation Integration', () => {
+describe('RabbitMQMojkitTransport - Propagation Integration', () => {
   test('propagator is used when provided', () => {
     const propagator = createMockPropagator();
     propagator.returnValue = { traceparent: '00-trace123-span456-01' };
 
-    const transport = new RabbitMQWaveTransport(
+    const transport = new RabbitMQMojkitTransport(
       { url: 'amqp://test:5672' },
       createMockTracer(),
       createMockLogger(),
@@ -241,7 +241,7 @@ describe('RabbitMQWaveTransport - Propagation Integration', () => {
   });
 
   test('propagator is optional', () => {
-    const transport = new RabbitMQWaveTransport({ url: 'amqp://test:5672' });
+    const transport = new RabbitMQMojkitTransport({ url: 'amqp://test:5672' });
 
     expect(transport).toBeDefined();
   });
@@ -269,9 +269,9 @@ describe('RabbitMQWaveTransport - Propagation Integration', () => {
   });
 });
 
-describe('RabbitMQWaveTransport - Connection Options', () => {
+describe('RabbitMQMojkitTransport - Connection Options', () => {
   test('default configuration is valid', () => {
-    const transport = new RabbitMQWaveTransport({
+    const transport = new RabbitMQMojkitTransport({
       url: 'amqp://guest:guest@localhost:5672',
     });
 
@@ -279,7 +279,7 @@ describe('RabbitMQWaveTransport - Connection Options', () => {
   });
 
   test('with prefetch count', () => {
-    const transport = new RabbitMQWaveTransport({
+    const transport = new RabbitMQMojkitTransport({
       url: 'amqp://localhost:5672',
       prefetchCount: 10,
     });
@@ -288,7 +288,7 @@ describe('RabbitMQWaveTransport - Connection Options', () => {
   });
 
   test('with reconnection disabled', () => {
-    const transport = new RabbitMQWaveTransport({
+    const transport = new RabbitMQMojkitTransport({
       url: 'amqp://localhost:5672',
       reconnect: false,
     });
@@ -297,7 +297,7 @@ describe('RabbitMQWaveTransport - Connection Options', () => {
   });
 
   test('with vhost', () => {
-    const transport = new RabbitMQWaveTransport({
+    const transport = new RabbitMQMojkitTransport({
       url: 'amqp://localhost:5672/myvhost',
     });
 
@@ -305,16 +305,16 @@ describe('RabbitMQWaveTransport - Connection Options', () => {
   });
 });
 
-describe('RabbitMQWaveTransport - Shutdown Lifecycle', () => {
+describe('RabbitMQMojkitTransport - Shutdown Lifecycle', () => {
   test('shutdown can be called immediately', async () => {
-    const transport = new RabbitMQWaveTransport({ url: 'amqp://test:5672' });
+    const transport = new RabbitMQMojkitTransport({ url: 'amqp://test:5672' });
     const result = await transport.shutdown();
 
     expect(result).toBeUndefined();
   });
 
   test('multiple shutdown calls are safe', async () => {
-    const transport = new RabbitMQWaveTransport({ url: 'amqp://test:5672' });
+    const transport = new RabbitMQMojkitTransport({ url: 'amqp://test:5672' });
 
     await transport.shutdown();
     const result = await transport.shutdown();
@@ -323,7 +323,7 @@ describe('RabbitMQWaveTransport - Shutdown Lifecycle', () => {
   });
 
   test('shutdown after connection attempt', async () => {
-    const transport = new RabbitMQWaveTransport({
+    const transport = new RabbitMQMojkitTransport({
       url: 'amqp://invalid-host:5672',
     });
 
@@ -336,9 +336,9 @@ describe('RabbitMQWaveTransport - Shutdown Lifecycle', () => {
   });
 });
 
-describe('RabbitMQWaveTransport - Configuration', () => {
+describe('RabbitMQMojkitTransport - Configuration', () => {
   test('url is stored correctly', () => {
-    const transport = new RabbitMQWaveTransport({
+    const transport = new RabbitMQMojkitTransport({
       url: 'amqp://user:pass@host:5672/vhost',
     });
 
@@ -347,13 +347,13 @@ describe('RabbitMQWaveTransport - Configuration', () => {
   });
 
   test('connection state is tracked', () => {
-    const transport = new RabbitMQWaveTransport({ url: 'amqp://test:5672' });
+    const transport = new RabbitMQMojkitTransport({ url: 'amqp://test:5672' });
 
     expect(transport.isConnected()).toBe(false);
   });
 
   test('getters work without connection', () => {
-    const transport = new RabbitMQWaveTransport({
+    const transport = new RabbitMQMojkitTransport({
       url: 'amqp://test:5672',
     });
 

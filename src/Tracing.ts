@@ -1,8 +1,8 @@
 /**
- * @file Tracing.ts - Wave tracing abstraction for integration with external telemetry (e.g. OpenTelemetry).
+ * @file Tracing.ts - Mojkit tracing abstraction for integration with external telemetry (e.g. OpenTelemetry).
  *
  * This module defines a minimal tracing interface and provides a no-op implementation.
- * A concrete OpenTelemetry-backed implementation should live in the base Wave package
+ * A concrete OpenTelemetry-backed implementation should live in the base Mojkit package
  * and be injected into this transport via dependency injection.
  */
 
@@ -12,7 +12,7 @@
  * Implementations should create trace spans around async operations to enable
  * end-to-end observability across service boundaries.
  */
-export interface WaveTracer {
+export interface MojkitTracer {
   /**
    * Run an async operation within a tracing span.
    *
@@ -35,7 +35,7 @@ export interface WaveTracer {
 }
 
 /**
- * Default no-op implementation of {@link WaveTracer}.
+ * Default no-op implementation of {@link MojkitTracer}.
  *
  * This tracer discards all span operations and simply invokes the provided
  * function. It is used by default when no external tracer is injected, keeping
@@ -44,10 +44,10 @@ export interface WaveTracer {
  * @example
  * ```typescript
  * // Explicitly using the no-op tracer
- * const bus = createBus({}, new NoopWaveTracer(), myLogger, myPropagator);
+ * const bus = createBus({}, new NoopMojkitTracer(), myLogger, myPropagator);
  * ```
  */
-export class NoopWaveTracer implements WaveTracer {
+export class NoopMojkitTracer implements MojkitTracer {
   async startActiveSpan<T>(name: string, fn: () => Promise<T>): Promise<T> {
     // Intentionally unused - placeholder for future tracing implementation
     // eslint-disable-next-line @typescript-eslint/no-unused-vars

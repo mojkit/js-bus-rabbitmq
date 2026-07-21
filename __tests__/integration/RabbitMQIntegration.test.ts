@@ -18,13 +18,13 @@ import {
   beforeAll,
   afterAll,
 } from 'bun:test';
-import { RabbitMQWaveTransport } from '../../src/RabbitMQWaveTransport';
+import { RabbitMQMojkitTransport } from '../../src/RabbitMQMojkitTransport';
 import type {
-  WaveEventMessage,
-  WaveCommandMessage,
-  WaveQueryMessage,
-} from '../../src/WaveTransport';
-import { ConsoleWaveLogger } from '../../src/Logging';
+  MojkitEventMessage,
+  MojkitCommandMessage,
+  MojkitQueryMessage,
+} from '../../src/MojkitTransport';
+import { ConsoleMojkitLogger } from '../../src/Logging';
 
 // Configuration for the RabbitMQ connection
 // Override with environment variable RABBITMQ_URL if needed
@@ -36,8 +36,8 @@ const skipIfNotAvailable = !RABBITMQ_URL.includes('localhost')
   ? test.skip
   : test;
 
-describe('RabbitMQWaveTransport - Integration Tests', () => {
-  let transport: RabbitMQWaveTransport;
+describe('RabbitMQMojkitTransport - Integration Tests', () => {
+  let transport: RabbitMQMojkitTransport;
   let receivedEvents: object[] = [];
   let receivedCommands: object[] = [];
   let receivedQueries: object[] = [];
@@ -45,14 +45,14 @@ describe('RabbitMQWaveTransport - Integration Tests', () => {
   beforeAll(async () => {
     // Only attempt connection if RabbitMQ seems available
     try {
-      transport = new RabbitMQWaveTransport(
+      transport = new RabbitMQMojkitTransport(
         {
           url: RABBITMQ_URL,
           prefetchCount: 10,
           reconnect: true,
         },
         undefined,
-        new ConsoleWaveLogger()
+        new ConsoleMojkitLogger()
       );
       await transport.ensureConnected();
 
@@ -101,7 +101,7 @@ describe('RabbitMQWaveTransport - Integration Tests', () => {
       'It should drop the event if there is no event listener',
       async () => {
         const uniqueEventName = `noListenerEvent_${Date.now()}`;
-        const message: WaveEventMessage<{ test: string }> = {
+        const message: MojkitEventMessage<{ test: string }> = {
           kind: 'event',
           namespace,
           name: uniqueEventName,
@@ -129,7 +129,7 @@ describe('RabbitMQWaveTransport - Integration Tests', () => {
     skipIfNotAvailable(
       'sendEvent publishes and event listener receives it',
       async () => {
-        const message: WaveEventMessage<{ test: string }> = {
+        const message: MojkitEventMessage<{ test: string }> = {
           kind: 'event',
           namespace,
           name: 'testEvent',
@@ -152,7 +152,7 @@ describe('RabbitMQWaveTransport - Integration Tests', () => {
     skipIfNotAvailable(
       'multiple events are delivered in order',
       async () => {
-        const messages: WaveEventMessage[] = [];
+        const messages: MojkitEventMessage[] = [];
 
         for (let i = 0; i < 5; i++) {
           messages.push({
@@ -183,7 +183,7 @@ describe('RabbitMQWaveTransport - Integration Tests', () => {
     skipIfNotAvailable(
       'sendCommand with awaitResponse receives response',
       async () => {
-        const message: WaveCommandMessage<{}, { success: boolean }> = {
+        const message: MojkitCommandMessage<{}, { success: boolean }> = {
           kind: 'command',
           namespace,
           name: 'testCommand',
@@ -204,7 +204,7 @@ describe('RabbitMQWaveTransport - Integration Tests', () => {
     skipIfNotAvailable(
       'fire-and-forget command is sent',
       async () => {
-        const message: WaveCommandMessage = {
+        const message: MojkitCommandMessage = {
           kind: 'command',
           namespace,
           name: 'testCommand',
@@ -229,7 +229,7 @@ describe('RabbitMQWaveTransport - Integration Tests', () => {
     skipIfNotAvailable(
       'sendQuery with awaitResponse receives response',
       async () => {
-        const message: WaveQueryMessage<{}, { result: string }> = {
+        const message: MojkitQueryMessage<{}, { result: string }> = {
           kind: 'query',
           namespace: 'Test',
           name: 'testQuery',
@@ -256,7 +256,7 @@ describe('RabbitMQWaveTransport - Integration Tests', () => {
     skipIfNotAvailable(
       'query with complex payload',
       async () => {
-        const message: WaveQueryMessage<
+        const message: MojkitQueryMessage<
           { filter: string; limit: number },
           { items: string[] }
         > = {
@@ -287,7 +287,7 @@ describe('RabbitMQWaveTransport - Integration Tests', () => {
     skipIfNotAvailable(
       'trace context is propagated',
       async () => {
-        const message: WaveEventMessage = {
+        const message: MojkitEventMessage = {
           kind: 'event',
           namespace: 'Test',
           name: 'testEvent',
@@ -311,7 +311,7 @@ describe('RabbitMQWaveTransport - Integration Tests', () => {
   //   skipIfNotAvailable(
   //     'invalid message namespace is handled',
   //     async () => {
-  //       const message: WaveEventMessage = {
+  //       const message: MojkitEventMessage = {
   //         kind: 'event',
   //         namespace: '', // Invalid
   //         name: 'testEvent',
@@ -336,7 +336,7 @@ describe('RabbitMQWaveTransport - Integration Tests', () => {
     skipIfNotAvailable(
       'bulk event sending',
       async () => {
-        const messages: WaveEventMessage[] = [];
+        const messages: MojkitEventMessage[] = [];
 
         for (let i = 0; i < 20; i++) {
           messages.push({
@@ -361,7 +361,7 @@ describe('RabbitMQWaveTransport - Integration Tests', () => {
     skipIfNotAvailable(
       'concurrent commands',
       async () => {
-        const commands: WaveCommandMessage[] = [];
+        const commands: MojkitCommandMessage[] = [];
 
         for (let i = 0; i < 10; i++) {
           commands.push({

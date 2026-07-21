@@ -1,28 +1,28 @@
 /**
- * @file WaveTransport.test.ts - Unit tests for WaveTransport types, interfaces, and contracts.
+ * @file MojkitTransport.test.ts - Unit tests for MojkitTransport types, interfaces, and contracts.
  *
- * Tests the core message types, interfaces, and handler types defined in WaveTransport.ts
+ * Tests the core message types, interfaces, and handler types defined in MojkitTransport.ts
  * without requiring a RabbitMQ connection. These are pure TypeScript type and structure tests.
  */
 
 import { test, expect, describe } from 'bun:test';
 import type {
-  WaveBaseMessage,
-  WaveCommandMessage,
-  WaveEventMessage,
-  WaveQueryMessage,
-  WaveSendOptions,
+  MojkitBaseMessage,
+  MojkitCommandMessage,
+  MojkitEventMessage,
+  MojkitQueryMessage,
+  MojkitSendOptions,
   ListenerOptions,
   ExecutionContext,
-  WaveHandler,
+  MojkitHandler,
   Unsubscribe,
   BaseMessageHandler,
-} from '../../src/WaveTransport';
+} from '../../src/MojkitTransport';
 
-describe('WaveTransport - Message Type Definitions', () => {
-  describe('WaveBaseMessage', () => {
+describe('MojkitTransport - Message Type Definitions', () => {
+  describe('MojkitBaseMessage', () => {
     test('base message requires namespace, name, kind, and payload', () => {
-      const message: WaveBaseMessage<{ value: string }> = {
+      const message: MojkitBaseMessage<{ value: string }> = {
         namespace: 'Billing.Invoice',
         name: 'InvoiceCreated',
         kind: 'event',
@@ -36,7 +36,7 @@ describe('WaveTransport - Message Type Definitions', () => {
     });
 
     test('base message with context', () => {
-      const message: WaveBaseMessage<
+      const message: MojkitBaseMessage<
         { id: string },
         { userId: string; tenantId: string }
       > = {
@@ -55,7 +55,7 @@ describe('WaveTransport - Message Type Definitions', () => {
     });
 
     test('base message without context is valid', () => {
-      const message: WaveBaseMessage = {
+      const message: MojkitBaseMessage = {
         namespace: 'System',
         name: 'HealthCheck',
         kind: 'event',
@@ -66,7 +66,7 @@ describe('WaveTransport - Message Type Definitions', () => {
     });
 
     test('base message supports generic payload types', () => {
-      const message: WaveBaseMessage<{ items: string[]; total: number }> = {
+      const message: MojkitBaseMessage<{ items: string[]; total: number }> = {
         namespace: 'Inventory',
         name: 'StockUpdate',
         kind: 'event',
@@ -78,7 +78,7 @@ describe('WaveTransport - Message Type Definitions', () => {
     });
 
     test('base message with empty strings for namespace/name', () => {
-      const message: WaveBaseMessage = {
+      const message: MojkitBaseMessage = {
         namespace: '',
         name: '',
         kind: 'event',
@@ -90,9 +90,9 @@ describe('WaveTransport - Message Type Definitions', () => {
     });
   });
 
-  describe('WaveCommandMessage', () => {
+  describe('MojkitCommandMessage', () => {
     test('command message has kind "command"', () => {
-      const message: WaveCommandMessage = {
+      const message: MojkitCommandMessage = {
         kind: 'command',
         namespace: 'Billing',
         name: 'ProcessPayment',
@@ -103,7 +103,7 @@ describe('WaveTransport - Message Type Definitions', () => {
     });
 
     test('command with awaitResponse true expects response', () => {
-      const message: WaveCommandMessage<
+      const message: MojkitCommandMessage<
         { invoiceId: string },
         { success: boolean }
       > = {
@@ -118,7 +118,7 @@ describe('WaveTransport - Message Type Definitions', () => {
     });
 
     test('command with awaitResponse false is fire-and-forget', () => {
-      const message: WaveCommandMessage = {
+      const message: MojkitCommandMessage = {
         kind: 'command',
         namespace: 'Notifications',
         name: 'SendEmail',
@@ -130,7 +130,7 @@ describe('WaveTransport - Message Type Definitions', () => {
     });
 
     test('command without awaitResponse property', () => {
-      const message: WaveCommandMessage = {
+      const message: MojkitCommandMessage = {
         kind: 'command',
         namespace: 'Billing',
         name: 'RecordTransaction',
@@ -141,7 +141,7 @@ describe('WaveTransport - Message Type Definitions', () => {
     });
 
     test('command extends base message fields', () => {
-      const message: WaveCommandMessage<{ data: string }, { result: string }> =
+      const message: MojkitCommandMessage<{ data: string }, { result: string }> =
         {
           kind: 'command',
           namespace: 'QueryService',
@@ -157,9 +157,9 @@ describe('WaveTransport - Message Type Definitions', () => {
     });
   });
 
-  describe('WaveEventMessage', () => {
+  describe('MojkitEventMessage', () => {
     test('event message has kind "event"', () => {
-      const message: WaveEventMessage = {
+      const message: MojkitEventMessage = {
         kind: 'event',
         namespace: 'Orders',
         name: 'OrderCreated',
@@ -170,7 +170,7 @@ describe('WaveTransport - Message Type Definitions', () => {
     });
 
     test('event with payload', () => {
-      const message: WaveEventMessage<{ orderId: string; total: number }> = {
+      const message: MojkitEventMessage<{ orderId: string; total: number }> = {
         kind: 'event',
         namespace: 'Orders',
         name: 'OrderCreated',
@@ -182,7 +182,7 @@ describe('WaveTransport - Message Type Definitions', () => {
     });
 
     test('event with context metadata', () => {
-      const message: WaveEventMessage<
+      const message: MojkitEventMessage<
         { userId: string },
         { tenantId: string; sessionId: string }
       > = {
@@ -201,7 +201,7 @@ describe('WaveTransport - Message Type Definitions', () => {
     });
 
     test('event is fire-and-forget (no awaitResponse)', () => {
-      const message: WaveEventMessage = {
+      const message: MojkitEventMessage = {
         kind: 'event',
         namespace: 'Analytics',
         name: 'PageView',
@@ -213,7 +213,7 @@ describe('WaveTransport - Message Type Definitions', () => {
     });
 
     test('event with complex nested payload', () => {
-      const message: WaveEventMessage<{
+      const message: MojkitEventMessage<{
         user: { id: string; name: string };
         action: string;
         metadata: Record<string, unknown>;
@@ -233,9 +233,9 @@ describe('WaveTransport - Message Type Definitions', () => {
     });
   });
 
-  describe('WaveQueryMessage', () => {
+  describe('MojkitQueryMessage', () => {
     test('query message has kind "query"', () => {
-      const message: WaveQueryMessage = {
+      const message: MojkitQueryMessage = {
         kind: 'query',
         namespace: 'Catalog',
         name: 'GetProduct',
@@ -246,7 +246,7 @@ describe('WaveTransport - Message Type Definitions', () => {
     });
 
     test('query with request/response types', () => {
-      const message: WaveQueryMessage<
+      const message: MojkitQueryMessage<
         { id: string },
         { name: string; price: number }
       > = {
@@ -260,7 +260,7 @@ describe('WaveTransport - Message Type Definitions', () => {
     });
 
     test('query with filter criteria payload', () => {
-      const message: WaveQueryMessage<{
+      const message: MojkitQueryMessage<{
         filter: string;
         limit: number;
         offset: number;
@@ -276,7 +276,7 @@ describe('WaveTransport - Message Type Definitions', () => {
     });
 
     test('query extends base message fields', () => {
-      const message: WaveQueryMessage<
+      const message: MojkitQueryMessage<
         { userId: string },
         { name: string },
         { tenantId: string }
@@ -294,7 +294,7 @@ describe('WaveTransport - Message Type Definitions', () => {
 
   describe('Message Kind Discrimination', () => {
     test('command kind is distinct from event and query', () => {
-      const msg: WaveBaseMessage = {
+      const msg: MojkitBaseMessage = {
         namespace: 'Test',
         name: 'TestMessage',
         kind: 'command',
@@ -311,7 +311,7 @@ describe('WaveTransport - Message Type Definitions', () => {
     });
 
     test('event kind is distinct', () => {
-      const msg: WaveBaseMessage = {
+      const msg: MojkitBaseMessage = {
         namespace: 'Test',
         name: 'TestEvent',
         kind: 'event',
@@ -322,7 +322,7 @@ describe('WaveTransport - Message Type Definitions', () => {
     });
 
     test('query kind is distinct', () => {
-      const msg: WaveBaseMessage = {
+      const msg: MojkitBaseMessage = {
         namespace: 'Test',
         name: 'TestQuery',
         kind: 'query',
@@ -334,11 +334,11 @@ describe('WaveTransport - Message Type Definitions', () => {
   });
 });
 
-describe('WaveTransport - Handler Type Definitions', () => {
-  describe('WaveHandler', () => {
+describe('MojkitTransport - Handler Type Definitions', () => {
+  describe('MojkitHandler', () => {
     test('handler receives message and context', async () => {
-      const handler: WaveHandler<
-        WaveEventMessage<{ value: string }>
+      const handler: MojkitHandler<
+        MojkitEventMessage<{ value: string }>
       > = async (message, context) => {
         expect(message.payload.value).toBe('test');
         expect(context).toHaveProperty('ack');
@@ -346,7 +346,7 @@ describe('WaveTransport - Handler Type Definitions', () => {
         expect(context).toHaveProperty('message');
       };
 
-      const message: WaveEventMessage<{ value: string }> = {
+      const message: MojkitEventMessage<{ value: string }> = {
         kind: 'event',
         namespace: 'Test',
         name: 'TestEvent',
@@ -368,14 +368,14 @@ describe('WaveTransport - Handler Type Definitions', () => {
         data: Record<string, unknown>;
       }
 
-      const handler: WaveHandler<
-        WaveCommandMessage<CustomPayload, string>,
+      const handler: MojkitHandler<
+        MojkitCommandMessage<CustomPayload, string>,
         string
       > = async (message) => {
         return message.payload.id;
       };
 
-      const message: WaveCommandMessage<CustomPayload, string> = {
+      const message: MojkitCommandMessage<CustomPayload, string> = {
         kind: 'command',
         namespace: 'Test',
         name: 'TestCommand',
@@ -394,14 +394,14 @@ describe('WaveTransport - Handler Type Definitions', () => {
     });
 
     test('handler can return a value for commands', async () => {
-      const handler: WaveHandler<
-        WaveCommandMessage<{}, { result: string }>,
+      const handler: MojkitHandler<
+        MojkitCommandMessage<{}, { result: string }>,
         { result: string }
       > = async (_message) => {
         return { result: 'success' };
       };
 
-      const message: WaveCommandMessage<{}, { result: string }> = {
+      const message: MojkitCommandMessage<{}, { result: string }> = {
         kind: 'command',
         namespace: 'Test',
         name: 'TestCommand',
@@ -420,11 +420,11 @@ describe('WaveTransport - Handler Type Definitions', () => {
     });
 
     test('handler returns void for events by default', async () => {
-      const handler: WaveHandler<WaveEventMessage> = async (_message) => {
+      const handler: MojkitHandler<MojkitEventMessage> = async (_message) => {
         // No return value
       };
 
-      const message: WaveEventMessage = {
+      const message: MojkitEventMessage = {
         kind: 'event',
         namespace: 'Test',
         name: 'TestEvent',
@@ -529,7 +529,7 @@ describe('WaveTransport - Handler Type Definitions', () => {
   });
 });
 
-describe('WaveTransport - Execution Context', () => {
+describe('MojkitTransport - Execution Context', () => {
   describe('ExecutionContext', () => {
     test('ack returns a number', () => {
       const context: ExecutionContext = {
@@ -634,7 +634,7 @@ describe('WaveTransport - Execution Context', () => {
   });
 });
 
-describe('WaveTransport - Listener Options', () => {
+describe('MojkitTransport - Listener Options', () => {
   describe('ListenerOptions', () => {
     test('default options have no autoAck', () => {
       const options: ListenerOptions = {};
@@ -657,22 +657,22 @@ describe('WaveTransport - Listener Options', () => {
   });
 });
 
-describe('WaveTransport - Send Options', () => {
-  describe('WaveSendOptions', () => {
+describe('MojkitTransport - Send Options', () => {
+  describe('MojkitSendOptions', () => {
     test('default options have no timeout', () => {
-      const options: WaveSendOptions = {};
+      const options: MojkitSendOptions = {};
       expect(options.timeoutMs).toBeUndefined();
     });
 
     test('timeoutMs can be specified', () => {
-      const options: WaveSendOptions = {
+      const options: MojkitSendOptions = {
         timeoutMs: 5000,
       };
       expect(options.timeoutMs).toBe(5000);
     });
 
     test('timeoutMs is a number', () => {
-      const options: WaveSendOptions = {
+      const options: MojkitSendOptions = {
         timeoutMs: 100,
       };
       expect(typeof options.timeoutMs).toBe('number');
@@ -681,7 +681,7 @@ describe('WaveTransport - Send Options', () => {
   });
 });
 
-describe('WaveTransport - Type Safety', () => {
+describe('MojkitTransport - Type Safety', () => {
   test('payload type is preserved through message construction', () => {
     interface CustomPayload {
       id: string;
@@ -689,7 +689,7 @@ describe('WaveTransport - Type Safety', () => {
       metadata: Record<string, unknown>;
     }
 
-    const message: WaveEventMessage<CustomPayload> = {
+    const message: MojkitEventMessage<CustomPayload> = {
       kind: 'event',
       namespace: 'Products',
       name: 'ProductCreated',
@@ -714,7 +714,7 @@ describe('WaveTransport - Type Safety', () => {
       requestId: string;
     }
 
-    const message: WaveBaseMessage<
+    const message: MojkitBaseMessage<
       { data: string },
       AppContext
     > = {
@@ -735,14 +735,14 @@ describe('WaveTransport - Type Safety', () => {
   });
 
   test('multiple message types can coexist', () => {
-    const event: WaveEventMessage = {
+    const event: MojkitEventMessage = {
       kind: 'event',
       namespace: 'Test',
       name: 'TestEvent',
       payload: { type: 'event' },
     };
 
-    const command: WaveCommandMessage = {
+    const command: MojkitCommandMessage = {
       kind: 'command',
       namespace: 'Test',
       name: 'TestCommand',
@@ -750,7 +750,7 @@ describe('WaveTransport - Type Safety', () => {
       awaitResponse: true,
     };
 
-    const query: WaveQueryMessage = {
+    const query: MojkitQueryMessage = {
       kind: 'query',
       namespace: 'Test',
       name: 'TestQuery',
@@ -763,10 +763,10 @@ describe('WaveTransport - Type Safety', () => {
   });
 });
 
-describe('WaveTransport - Edge Cases', () => {
+describe('MojkitTransport - Edge Cases', () => {
   test('message with null-like payload', () => {
     // TypeScript allows unknown payload, so null/undefined should work
-    const message: WaveEventMessage = {
+    const message: MojkitEventMessage = {
       kind: 'event',
       namespace: 'Test',
       name: 'NullPayloadEvent',
@@ -777,7 +777,7 @@ describe('WaveTransport - Edge Cases', () => {
   });
 
   test('message with empty string values', () => {
-    const message: WaveEventMessage = {
+    const message: MojkitEventMessage = {
       kind: 'event',
       namespace: '',
       name: '',
@@ -790,7 +790,7 @@ describe('WaveTransport - Edge Cases', () => {
   });
 
   test('message with deeply nested context', () => {
-    const message: WaveEventMessage<
+    const message: MojkitEventMessage<
       { level: number },
       {
         level1: {
@@ -817,7 +817,7 @@ describe('WaveTransport - Edge Cases', () => {
   });
 
   test('message with array payload', () => {
-    const message: WaveEventMessage<string[]> = {
+    const message: MojkitEventMessage<string[]> = {
       kind: 'event',
       namespace: 'Bulk',
       name: 'BatchEvent',
@@ -828,7 +828,7 @@ describe('WaveTransport - Edge Cases', () => {
   });
 
   test('message with numeric payload', () => {
-    const message: WaveEventMessage<number> = {
+    const message: MojkitEventMessage<number> = {
       kind: 'event',
       namespace: 'Metrics',
       name: 'CounterUpdate',
@@ -839,7 +839,7 @@ describe('WaveTransport - Edge Cases', () => {
   });
 
   test('message with boolean payload', () => {
-    const message: WaveEventMessage<boolean> = {
+    const message: MojkitEventMessage<boolean> = {
       kind: 'event',
       namespace: 'Flags',
       name: 'FeatureToggle',
@@ -850,7 +850,7 @@ describe('WaveTransport - Edge Cases', () => {
   });
 });
 
-describe('WaveTransport - Handler Implementation Patterns', () => {
+describe('MojkitTransport - Handler Implementation Patterns', () => {
   test('handler with explicit ack', async () => {
     let acked = false;
 

@@ -1,4 +1,4 @@
-# RabbitMQ Wave Transport - Security & Architecture Analysis
+# RabbitMQ Mojkit Transport - Security & Architecture Analysis
 
 **Project:** `@mojkit/bus-rabbitmq`  
 **Analysis Date:** May 2025  
@@ -9,7 +9,7 @@
 
 ## Executive Summary
 
-This analysis identifies **23 critical issues** across security, reliability, and architecture domains in the RabbitMQ Wave Transport implementation. The most severe concerns include:
+This analysis identifies **23 critical issues** across security, reliability, and architecture domains in the RabbitMQ Mojkit Transport implementation. The most severe concerns include:
 
 - **Critical Security Gaps**: Hardcoded credentials, missing input validation, no message encryption
 - **Reliability Issues**: Race conditions, memory leaks, improper error handling
@@ -71,7 +71,7 @@ private sanitizeUrl(url: string): string {
 
 ### 1.2 Missing Message Payload Validation
 
-**Location:** `src/RabbitMQWaveTransport.ts:450-550`
+**Location:** `src/RabbitMQMojkitTransport.ts:450-550`
 
 **Issue:**
 - No validation of incoming message payloads
@@ -109,7 +109,7 @@ interface MessageValidationConfig {
 }
 
 class MessageValidator {
-  validate(message: WaveBaseMessage): ValidationResult {
+  validate(message: MojkitBaseMessage): ValidationResult {
     // 1. Size check
     const size = JSON.stringify(message.payload).length;
     if (size > this.config.maxPayloadSize) {
@@ -192,7 +192,7 @@ class MessageEncryptor {
 
 ### 1.4 Insufficient Access Control
 
-**Location:** `src/RabbitMQWaveTransport.ts` (entire file)
+**Location:** `src/RabbitMQMojkitTransport.ts` (entire file)
 
 **Issue:**
 - No authentication/authorization for message handlers
@@ -217,7 +217,7 @@ interface AccessPolicy {
   principal: string; // service identity
   namespace: string;
   operations: ('send' | 'listen')[];
-  messageKinds: WaveMessageKind[];
+  messageKinds: MojkitMessageKind[];
 }
 
 class AccessControlManager {
@@ -225,7 +225,7 @@ class AccessControlManager {
     principal: string,
     operation: 'send' | 'listen',
     namespace: string,
-    kind: WaveMessageKind
+    kind: MojkitMessageKind
   ): Promise<boolean> {
     const policies = this.config.policies.filter(p => 
       p.principal === principal || p.principal === '*'
@@ -244,7 +244,7 @@ class AccessControlManager {
 
 ### 1.5 Injection Vulnerabilities in Naming
 
-**Location:** `src/RabbitMQWaveTransport.ts:1050-1090`
+**Location:** `src/RabbitMQMojkitTransport.ts:1050-1090`
 
 **Issue:**
 - No sanitization of namespace/name parameters
@@ -252,7 +252,7 @@ class AccessControlManager {
 - Potential for RabbitMQ injection attacks
 
 ```typescript
-private getQueueName(kind: WaveMessageKind, namespace: string, name: string): string {
+private getQueueName(kind: MojkitMessageKind, namespace: string, name: string): string {
   return `mojkit.${kind}.queue.${namespace}.${name}`; // UNSAFE
 }
 ```
@@ -286,7 +286,7 @@ private sanitizeIdentifier(input: string): string {
   return sanitized;
 }
 
-private getQueueName(kind: WaveMessageKind, namespace: string, name: string): string {
+private getQueueName(kind: MojkitMessageKind, namespace: string, name: string): string {
   return `mojkit.${kind}.queue.${this.sanitizeIdentifier(namespace)}.${this.sanitizeIdentifier(name)}`;
 }
 ```
@@ -359,7 +359,7 @@ public async ensureConnected(): Promise<void> {
 
 ### 2.2 Memory Leak in Listener Maps
 
-**Location:** `src/RabbitMQWaveTransport.ts:150-220`
+**Location:** `src/RabbitMQMojkitTransport.ts:150-220`
 
 **Issue:**
 - Listeners never removed from maps on error
@@ -426,7 +426,7 @@ class ListenerRegistry {
 
 ### 2.3 Improper Error Handling in Consumer Handlers
 
-**Location:** `src/RabbitMQWaveTransport.ts:950-1020`
+**Location:** `src/RabbitMQMojkitTransport.ts:950-1020`
 
 **Issue:**
 - Errors swallowed silently in try-catch
@@ -584,7 +584,7 @@ class DLQManager {
 
 ### 2.5 Namespace Parsing Logic Flaw
 
-**Location:** `src/RabbitMQWaveTransport.ts:1060`
+**Location:** `src/RabbitMQMojkitTransport.ts:1060`
 
 **Issue:**
 - Inconsistent namespace handling
@@ -676,9 +676,9 @@ class RabbitMQAdapter implements MessageBrokerAdapter {
 **Recommendation:**
 ```typescript
 interface MetricsCollector {
-  recordMessageSent(namespace: string, kind: WaveMessageKind, durationMs: number): void;
-  recordMessageReceived(namespace: string, kind: WaveMessageKind): void;
-  recordError(namespace: string, kind: WaveMessageKind, errorType: string): void;
+  recordMessageSent(namespace: string, kind: MojkitMessageKind, durationMs: number): void;
+  recordMessageReceived(namespace: string, kind: MojkitMessageKind): void;
+  recordError(namespace: string, kind: MojkitMessageKind, errorType: string): void;
   recordQueueDepth(queueName: string, depth: number): void;
 }
 
@@ -735,7 +735,7 @@ class IdempotencyManager {
 
 **Issue:**
 - No default timeouts for RPC calls
-- Timeout only in `WaveSendOptions`, not enforced
+- Timeout only in `MojkitSendOptions`, not enforced
 - No timeout for connection establishment beyond 30s hardcoded value
 
 **Recommendation:**
@@ -777,7 +777,7 @@ class TimeoutManager {
 class RateLimiter {
   private buckets = new Map<string, TokenBucket>();
   
-  async checkLimit(namespace: string, kind: WaveMessageKind): Promise<boolean> {
+  async checkLimit(namespace: string, kind: MojkitMessageKind): Promise<boolean> {
     const key = `${namespace}:${kind}`;
     const bucket = this.buckets.get(key) ?? this.createBucket(key);
     
@@ -847,7 +847,7 @@ class RateLimiter {
 
 ## 6. Conclusion
 
-The RabbitMQ Wave Transport implementation provides a solid foundation for distributed messaging but requires significant hardening before production deployment. The identified issues span security, reliability, and architecture domains, with **4 critical security vulnerabilities** requiring immediate attention.
+The RabbitMQ Mojkit Transport implementation provides a solid foundation for distributed messaging but requires significant hardening before production deployment. The identified issues span security, reliability, and architecture domains, with **4 critical security vulnerabilities** requiring immediate attention.
 
 **Estimated Effort:** 8 weeks (2 engineers)  
 **Risk Reduction:** HIGH → MEDIUM after Phase 1-2  

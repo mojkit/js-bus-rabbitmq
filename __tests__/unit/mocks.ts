@@ -3,9 +3,9 @@
  * These mocks allow isolation of unit tests from external dependencies.
  */
 
-import type { WaveLogger } from '../../src/Logging';
-import type { WavePropagator } from '../../src/Propagation';
-import type { WaveTracer } from '../../src/Tracing';
+import type { MojkitLogger } from '../../src/Logging';
+import type { MojkitPropagator } from '../../src/Propagation';
+import type { MojkitTracer } from '../../src/Tracing';
 
 /**
  * Tracks calls made to a mock logger.
@@ -22,7 +22,7 @@ export interface MockLoggerCalls {
   }>;
 }
 
-export interface TrackedLogger extends WaveLogger {
+export interface TrackedLogger extends MojkitLogger {
   calls: MockLoggerCalls;
 }
 
@@ -65,7 +65,7 @@ export function createMockLogger(): TrackedLogger {
 /**
  * Tracks calls made to a mock tracer.
  */
-export interface TrackedTracer extends WaveTracer {
+export interface TrackedTracer extends MojkitTracer {
   calls: MockTracerCalls;
 }
 
@@ -97,7 +97,7 @@ export function createMockTracer(): TrackedTracer {
 /**
  * Tracks calls made to a mock propagator.
  */
-export interface TrackedPropagator extends WavePropagator {
+export interface TrackedPropagator extends MojkitPropagator {
   calls: MockPropagatorCalls;
 }
 

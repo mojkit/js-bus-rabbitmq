@@ -1,9 +1,9 @@
 /**
- * @file RabbitMQBase.ts - Abstract base class for RabbitMQ-backed Wave transports.
+ * @file RabbitMQBase.ts - Abstract base class for RabbitMQ-backed Mojkit transports.
  *
  * Provides connection management, lifecycle hooks, and factory methods for
  * creating consumers, publishers, and RPC clients. Subclasses (e.g.
- * RabbitMQWaveTransport) extend this to add specific message-handling logic.
+ * RabbitMQMojkitTransport) extend this to add specific message-handling logic.
  */
 
 import { Connection, type RPCProps } from 'rabbitmq-client';
@@ -13,8 +13,8 @@ import type {
   Publisher,
   RPCClient,
 } from 'rabbitmq-client';
-import type { WaveLogger } from './Logging';
-import { NoopWaveLogger } from './Logging';
+import type { MojkitLogger } from './Logging';
+import { NoopMojkitLogger } from './Logging';
 
 /**
  * Configuration for connecting to a RabbitMQ broker.
@@ -41,7 +41,7 @@ export abstract class RabbitMQBase {
   protected connection: Connection;
 
   /** The logger used for runtime messages. */
-  protected readonly logger: WaveLogger;
+  protected readonly logger: MojkitLogger;
 
   /** Whether the connection has been initialized. */
   private initialized = false;
@@ -57,7 +57,7 @@ export abstract class RabbitMQBase {
    */
   constructor(
     protected readonly config: RabbitMQConfig,
-    logger: WaveLogger = new NoopWaveLogger()
+    logger: MojkitLogger = new NoopMojkitLogger()
   ) {
     this.logger = logger;
     this.connection = new Connection(config.url);

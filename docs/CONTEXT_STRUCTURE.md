@@ -1,8 +1,8 @@
-# Wave Message Context Structure
+# Mojkit Message Context Structure
 
 ## Overview
 
-Wave messages support a structured context system that includes DDD aggregate tracking,
+Mojkit messages support a structured context system that includes DDD aggregate tracking,
 event subscription metadata, and standard cross-cutting concerns.
 The context is mapped to CloudEvents `extensions` field according to the CloudEvents v1.0 specification.
 
@@ -15,7 +15,7 @@ The context is mapped to CloudEvents `extensions` field according to the CloudEv
 All message types (events, commands, queries) share a base context structure:
 
 ```typescript
-interface WaveBaseContext {
+interface MojkitBaseContext {
   // DDD Aggregate Tracking
   aggregateId?: string;           // ID of the aggregate (e.g., "user-123", "order-456")
   
@@ -37,7 +37,7 @@ interface WaveBaseContext {
 #### Event Context
 
 ```typescript
-interface WaveEventContext extends WaveBaseContext {
+interface MojkitEventContext extends MojkitBaseContext {
   eventVersion?: string;          // Event schema version
   occurredAt?: string;            // When the domain event occurred (ISO 8601)
 }
@@ -46,7 +46,7 @@ interface WaveEventContext extends WaveBaseContext {
 #### Command Context
 
 ```typescript
-interface WaveCommandContext extends WaveBaseContext {
+interface MojkitCommandContext extends MojkitBaseContext {
   replyQueue?: string;            // Internal: reply queue for RPC
   timeoutMs?: number;             // Command execution timeout
 }
@@ -55,7 +55,7 @@ interface WaveCommandContext extends WaveBaseContext {
 #### Query Context
 
 ```typescript
-interface WaveQueryContext extends WaveBaseContext {
+interface MojkitQueryContext extends MojkitBaseContext {
   cacheKey?: string;              // Optional cache key for query results
   cacheTtl?: number;              // Cache TTL in seconds
 }
@@ -321,6 +321,6 @@ await bus.sendCommand({
 ## Related Documentation
 
 - [CloudEvents Specification](https://github.com/cloudevents/spec)
-- [Wave Transport API](../README.md)
+- [Mojkit Transport API](../README.md)
 - [DDD Aggregate Pattern](https://martinfowler.com/bliki/DDD_Aggregate.html)
 - [Correlation ID Pattern](https://www.enterpriseintegrationpatterns.com/patterns/messaging/CorrelationIdentifier.html)

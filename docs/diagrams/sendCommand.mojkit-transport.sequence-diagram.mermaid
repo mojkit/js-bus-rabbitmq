@@ -1,10 +1,10 @@
 sequenceDiagram
   participant app as Application
-  participant bus as WaveTransport<br/>(RabbitMQWaveTransport)
+  participant bus as MojkitTransport<br/>(RabbitMQMojkitTransport)
   participant pub as Publisher
   participant server as RabbitMQ server
 
-  %% Application sends a Wave command message (fire-and-forget)
+  %% Application sends a Mojkit command message (fire-and-forget)
   app ->> +bus: sendCommand({\n  kind: "command",\n  namespace,\n  name,\n  payload,\n  context\n})
   activate bus
     alt commandPublisher not initialized
