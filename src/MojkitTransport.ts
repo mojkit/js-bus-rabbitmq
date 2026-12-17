@@ -168,8 +168,8 @@ export interface MojkitQueryContext extends MojkitBaseContext {
   /** Chained methods to execute after the main query handler */
   methods?: Array<{ method: string; args?: any[] }>;
 
- /** Optional cache key for query results */
- cacheKey?: string;
+  /** Optional cache key for query results */
+  cacheKey?: string;
 
   /** Cache TTL in seconds */
   cacheTtl?: number;

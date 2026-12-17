@@ -89,8 +89,7 @@ import type {
  */
 export class RabbitMQMojkitTransport
   extends RabbitMQBase
-  implements MojkitTransport
-{
+  implements MojkitTransport {
   /**
    * A Map of event publishers, keyed by namespace/exchange name.
    *
@@ -532,11 +531,13 @@ export class RabbitMQMojkitTransport
   public async sendCommand<TPayload = unknown, TResponse = unknown>(
     message: MojkitCommandMessage<TPayload, TResponse>
   ): Promise<TResponse | void> {
+    console.log('sendCommand----->')
     return this.tracer.startActiveSpan('mojkit.sendCommand', async () => {
       await this.ensureConnected();
 
       // The exchange for destination namespace
       const exchange = this.getExchange(message.namespace);
+      console.log({ exchange, message })
 
       // If we expect a response, use commandClient (RPC pattern)
       if (message.awaitResponse === true) {
@@ -546,9 +547,6 @@ export class RabbitMQMojkitTransport
 
         const replyQueue = this.getReplyQueueName(exchange, 'command');
         const correlationId = message.context?.correlationId ?? randomUUID();
-
-        // Build cloud event with reply metadata - use dedicated command reply queue
-        const namespace = message.namespace.split('.')[0] ?? 'default'; // TODO: what we should do with this situation?
 
         const messageWithId = {
           ...message,
@@ -568,7 +566,7 @@ export class RabbitMQMojkitTransport
 
         const sendOptions: Envelope = {
           exchange,
-          routingKey: this.getRoutingKey(namespace, message.name),
+          routingKey: this.getRoutingKey(message.namespace, message.name),
         };
         // TODO: Take a look at the shutdown scenario. The exchange isn’t ours — it belongs to the destination.
         //       So what are we supposed to do in the shutdown method for the commandClient items?
@@ -647,7 +645,6 @@ export class RabbitMQMojkitTransport
 
       const replyQueue = this.getReplyQueueName(exchange, 'query');
       const correlationId = message.context?.correlationId ?? randomUUID();
-      const namespace = message.namespace.split('.')[0] ?? 'default'; // FIXME: What is the default namespace at all?!
 
       const messageWithId = {
         ...message,
@@ -665,7 +662,7 @@ export class RabbitMQMojkitTransport
 
       const sendOptions: Envelope = {
         exchange,
-        routingKey: this.getRoutingKey(namespace, message.name),
+        routingKey: this.getRoutingKey(message.namespace, message.name),
       };
 
       const res = await this.queryClient
@@ -1048,17 +1045,17 @@ export class RabbitMQMojkitTransport
         try {
           const replyMessage = errorResponse
             ? {
-                kind: 'command-response',
-                correlationId,
-                error: errorResponse,
-                timestamp: new Date().toISOString(),
-              }
+              kind: 'command-response',
+              correlationId,
+              error: errorResponse,
+              timestamp: new Date().toISOString(),
+            }
             : {
-                kind: 'command-response',
-                correlationId,
-                result,
-                timestamp: new Date().toISOString(),
-              };
+              kind: 'command-response',
+              correlationId,
+              result,
+              timestamp: new Date().toISOString(),
+            };
 
           console.log({ replyMessage });
           // Use the reply parameter from ConsumerHandler to send response

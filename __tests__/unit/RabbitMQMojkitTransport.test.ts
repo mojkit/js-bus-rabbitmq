@@ -413,6 +413,24 @@ describe('RabbitMQMojkitTransport - sendCommand', () => {
     }
   });
 
+  test('awaited command publishes the full namespace chain', async () => {
+    const { transport, mockConnection } = createTransport();
+    (transport as any).initialized = true;
+
+    await transport.sendCommand({
+      kind: 'command',
+      namespace: 'X.Y',
+      name: 'command',
+      payload: { foo: 1 },
+      awaitResponse: true,
+    });
+
+    const rpc = [...mockConnection._rpcClients.values()][0] as { send: ReturnType<typeof mock> };
+    const envelope = rpc.send.mock.calls[0]?.[0] as { routingKey: string; exchange: string };
+    expect(envelope.routingKey).toBe('X.Y.command');
+    expect(envelope.exchange).toBe('mojkit.X');
+  });
+
   test('sendCommand uses tracer', async () => {
     const tracer = createMockTracer();
     tracer.calls.returnValue = Promise.resolve(undefined);
@@ -487,6 +505,22 @@ describe('RabbitMQMojkitTransport - sendQuery', () => {
     const result = await transport.sendQuery(message);
     expect(result).toBeUndefined(); // Mock doesn't return real data
   }, 5000);
+
+  test('query publishes the full namespace chain', async () => {
+    const { transport, mockConnection } = createTransport();
+    (transport as any).initialized = true;
+
+    await transport.sendQuery({
+      kind: 'query',
+      namespace: 'X.Y',
+      name: 'getThing',
+      payload: [],
+    });
+
+    const rpc = [...mockConnection._rpcClients.values()][0] as { send: ReturnType<typeof mock> };
+    const envelope = rpc.send.mock.calls[0]?.[0] as { routingKey: string };
+    expect(envelope.routingKey).toBe('X.Y.getThing');
+  });
 
   test('sendQuery uses tracer', async () => {
     const tracer = createMockTracer();
