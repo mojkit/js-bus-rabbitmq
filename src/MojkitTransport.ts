@@ -370,13 +370,15 @@ export interface MojkitTransport {
    * Send an RPC response to a reply queue.
    * Used internally by publishEvent and reject when RPC context is present.
    *
-   * @param replyQueue - Name of the reply queue
+   * @param replyQueue - Reply address (named queue or amq.rabbitmq.reply-to)
    * @param response - RPC response object
+   * @param correlationId - AMQP correlation id of the pending RPC request
    * @returns A promise that resolves when the response is sent
    */
   sendToReplyQueue(
     replyQueue: string,
-    response: RPCResponse
+    response: RPCResponse,
+    correlationId?: string
   ): Promise<void>;
 
   /**

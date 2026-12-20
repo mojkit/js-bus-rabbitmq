@@ -75,6 +75,12 @@ describe('RabbitMQMojkitTransport - Integration Tests', () => {
         }
       );
 
+      await transport.addCommandListener(
+        namespace,
+        'voidCommand',
+        async () => undefined
+      );
+
       await transport.addQueryListener(
         namespace,
         'testQuery',
@@ -197,6 +203,22 @@ describe('RabbitMQMojkitTransport - Integration Tests', () => {
 
         expect(result).toBeDefined();
         expect(result).toEqual({ success: true });
+      },
+      10000
+    );
+
+    skipIfNotAvailable(
+      'sendCommand with awaitResponse resolves undefined when the handler returns undefined',
+      async () => {
+        const result = await transport.sendCommand({
+          kind: 'command',
+          namespace,
+          name: 'voidCommand',
+          payload: {},
+          awaitResponse: true,
+        });
+
+        expect(result).toBeUndefined();
       },
       10000
     );

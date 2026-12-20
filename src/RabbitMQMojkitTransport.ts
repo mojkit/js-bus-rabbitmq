@@ -576,6 +576,14 @@ export class RabbitMQMojkitTransport
 
         this.checkAndThrowRemoteError(res?.body);
 
+        // Event-await responses carry the event payload; standard RPC
+        // responses carry `result`.
+        if (res?.body?.type === 'event') {
+          return res.body.payload;
+        }
+        if (res?.body?.type === 'result') {
+          return res.body.payload;
+        }
         return res?.body?.result;
       }
 
@@ -686,7 +694,8 @@ export class RabbitMQMojkitTransport
    */
   public async sendToReplyQueue(
     replyQueue: string,
-    response: RPCResponse
+    response: RPCResponse,
+    correlationId?: string
   ): Promise<void> {
     await this.ensureConnected();
 
@@ -703,6 +712,7 @@ export class RabbitMQMojkitTransport
     await this.eventPublisher.get(replyQueue)!.send(
       {
         routingKey: replyQueue,
+        ...(correlationId ? { correlationId } : {}),
       },
       response
     );
@@ -1039,9 +1049,11 @@ export class RabbitMQMojkitTransport
         }
       }
 
-      // Handle response if requested using reply parameter
+      // Handle response if requested using reply parameter.
+      // A waiting caller still needs a reply when the handler returns undefined,
+      // otherwise the RPC client hangs until its timeout.
       const correlationId = rawMessage.body.extensions?.correlationId;
-      if ((result !== undefined || errorResponse !== undefined) && correlationId) {
+      if (rawMessage.replyTo && correlationId) {
         try {
           const replyMessage = errorResponse
             ? {
